@@ -1,0 +1,200 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  addLink,
+  addRelative,
+  editPerson,
+  familyName,
+  logged,
+  newId,
+  nextColor,
+  noted,
+  parentBranch,
+  restorePerson,
+  splitBranch,
+  trashPerson,
+  undo,
+} from "@/lib/model/mutations";
+import { FIELD_LABELS, type BranchDoc, type PersonFields, type Relation, type Suggestion, type WorkspaceData } from "@/lib/model/types";
+import { buildView, type ViewPerson } from "@/lib/model/view";
+import type { Repository } from "@/lib/repo/types";
+
+export const errorMessage = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
+
+export function useWorkspace(repo: Repository) {
+  const [data, setData] = useState<WorkspaceData | null>(null);
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const refreshSuggestions = useCallback(async () => setSuggestions(await repo.suggestions()), [repo]);
+
+  const reload = useCallback(async () => {
+    try {
+      setError(null);
+      const next = await repo.load();
+      setData(next);
+      setSuggestions(await repo.suggestions());
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  }, [repo]);
+
+  useEffect(() => {
+    let active = true;
+    repo
+      .load()
+      .then(async (next) => {
+        const pending = await repo.suggestions();
+        if (!active) return;
+        setData(next);
+        setSuggestions(pending);
+      })
+      .catch((e) => active && setError(errorMessage(e)));
+    return () => {
+      active = false;
+    };
+  }, [repo]);
+
+  const view = useMemo(() => (data ? buildView(data.branches) : null), [data]);
+  const by = data?.account.name ?? "";
+
+  const track = useCallback(async <T>(work: () => Promise<T>) => {
+    setSaving(true);
+    try {
+      return await work();
+    } finally {
+      setSaving(false);
+    }
+  }, []);
+
+  const putDoc = useCallback((doc: BranchDoc) => {
+    setData((d) => d && { ...d, branches: d.branches.map((b) => (b.doc.id === doc.id ? { ...b, doc } : b)) });
+  }, []);
+
+  const change = useCallback(
+    (branchId: string, apply: (doc: BranchDoc) => BranchDoc, text: string) =>
+      track(async () => putDoc(await repo.update(branchId, (doc) => logged(doc, apply(doc), by, text)))),
+    [repo, by, putDoc, track],
+  );
+
+  const add = useCallback(
+    async (anchor: ViewPerson, relation: Relation, fields: PersonFields, asNewBranch: boolean, targetBranchId = anchor.branchId) => {
+      if (relation !== "parent" || !asNewBranch) {
+        const id = newId();
+        await change(
+          targetBranchId,
+          (doc) => addRelative(doc, { anchorId: anchor.id, relation, fields, id }),
+          `added ${fields.name} as ${anchor.name}’s ${relation}`,
+        );
+        return { id, branchName: data!.branches.find((b) => b.doc.id === targetBranchId)?.doc.name ?? anchor.branchName };
+      }
+      return track(async () => {
+        const name = familyName(fields.name);
+        const color = nextColor(data!.branches.map((b) => b.doc.color));
+        const created = await repo.createBranch((id) =>
+          noted(
+            parentBranch(anchor, { id: anchor.branchId, name: anchor.branchName }, fields, { id, name, color }),
+            by,
+            `started the ${name} branch above ${anchor.name}`,
+          ),
+        );
+        const anchorBranch = data!.branches.find((b) => b.doc.id === anchor.branchId);
+        let linked: BranchDoc | null = null;
+        if (anchorBranch && anchorBranch.role !== "viewer") {
+          linked = await repo.update(anchor.branchId, (doc) =>
+            noted(
+              addLink(doc, { personId: anchor.id, branchId: created.doc.id, branchName: name, direction: "up" }),
+              by,
+              `linked the ${name} branch to ${anchor.name}`,
+            ),
+          );
+        }
+        setData(
+          (d) =>
+            d && {
+              ...d,
+              branches: [...d.branches.map((b) => (linked && b.doc.id === linked.id ? { ...b, doc: linked } : b)), created],
+            },
+        );
+        return { id: created.doc.people[0].id, branchName: name };
+      });
+    },
+    [change, track, repo, data, by],
+  );
+
+  const edit = useCallback(
+    (person: ViewPerson, changes: Partial<PersonFields>) =>
+      change(
+        person.branchId,
+        (doc) => editPerson(doc, person.id, changes),
+        `updated ${person.name}’s ${Object.keys(changes)
+          .map((k) => FIELD_LABELS[k as keyof PersonFields].toLowerCase())
+          .join(", ")}`,
+      ),
+    [change],
+  );
+
+  const trash = useCallback((person: ViewPerson) => change(person.branchId, (doc) => trashPerson(doc, person.id), `moved ${person.name} to trash`), [change]);
+
+  const restore = useCallback(
+    (branchId: string, personId: string, name: string) => change(branchId, (doc) => restorePerson(doc, personId), `restored ${name} from trash`),
+    [change],
+  );
+
+  const undoEntry = useCallback(
+    (branchId: string, entryId: string) => track(async () => putDoc(await repo.update(branchId, (doc) => undo(doc, entryId)))),
+    [repo, putDoc, track],
+  );
+
+  const split = useCallback(
+    async (person: ViewPerson) =>
+      track(async () => {
+        const source = data!.branches.find((b) => b.doc.id === person.branchId)!;
+        const name = `${person.name.split(" ")[0]}’s family`;
+        const color = nextColor(data!.branches.map((b) => b.doc.color));
+        const created = await repo.createBranch(
+          (id) => noted(splitBranch(source.doc, person.id, { id, name, color }).created, by, `made ${name} its own branch`),
+          source.doc.id,
+        );
+        const updated = await repo.update(source.doc.id, (doc) =>
+          noted(splitBranch(doc, person.id, { id: created.doc.id, name, color }).source, by, `moved ${name} into its own branch`),
+        );
+        setData((d) => d && { ...d, branches: [...d.branches.map((b) => (b.doc.id === updated.id ? { ...b, doc: updated } : b)), created] });
+        return created.doc.id;
+      }),
+    [data, repo, by, track],
+  );
+
+  const approve = useCallback(
+    async (s: Suggestion, accept: boolean) => {
+      if (accept && s.type === "edit") {
+        const person = view?.people.get(s.personId);
+        if (person) await change(s.branchId, (doc) => editPerson(doc, s.personId, s.changes), `approved ${s.byName.split(" ")[0]}’s edit to ${person.name}`);
+      }
+      await track(() => repo.resolve(s, accept));
+      await refreshSuggestions();
+    },
+    [change, repo, view, refreshSuggestions, track],
+  );
+
+  return {
+    data,
+    view,
+    suggestions,
+    error,
+    saving,
+    reload,
+    refreshSuggestions,
+    add,
+    edit,
+    trash,
+    restore,
+    undoEntry,
+    split,
+    approve,
+  };
+}
+
+export type WorkspaceApi = ReturnType<typeof useWorkspace>;

@@ -1,0 +1,133 @@
+import { describe, expect, it } from "vitest";
+import {
+  addRelative,
+  BLANK_FIELDS,
+  canUndo,
+  editPerson,
+  familyName,
+  logged,
+  MutationError,
+  parentBranch,
+  restorePerson,
+  rootsOf,
+  splitBranch,
+  trashPerson,
+  undo,
+} from "./mutations";
+import { sampleDocs } from "./sample";
+import type { BranchDoc } from "./types";
+import { buildView } from "./view";
+
+const sharma = () => sampleDocs().find((d) => d.id === "sharma")!;
+const fields = (name: string, gender: "m" | "f" = "f") => ({ ...BLANK_FIELDS, name, gender });
+const person = (doc: BranchDoc, id: string) => doc.people.find((p) => p.id === id);
+
+describe("addRelative", () => {
+  it("adds a child to the couple's existing family", () => {
+    const doc = addRelative(sharma(), { anchorId: "arjun", relation: "child", fields: fields("Kavya Sharma"), id: "kavya" });
+    expect(doc.unions.find((u) => u.id === "u7")!.children).toEqual(["aanya", "kavya"]);
+  });
+
+  it("starts a new family for a first partner and reuses a single-parent family", () => {
+    let doc = addRelative(sharma(), { anchorId: "meena", relation: "child", fields: fields("Tara Sharma"), id: "tara", unionId: "um" });
+    expect(doc.unions.find((u) => u.id === "um")).toEqual({ id: "um", partners: ["meena"], children: ["tara"] });
+    doc = addRelative(doc, { anchorId: "meena", relation: "partner", fields: fields("Dev Mehta", "m"), id: "dev" });
+    expect(doc.unions.find((u) => u.id === "um")!.partners).toEqual(["meena", "dev"]);
+  });
+
+  it("adds a second parent but refuses a third", () => {
+    const doc = addRelative(sharma(), { anchorId: "ramesh", relation: "parent", fields: fields("Gopal Sharma", "m"), id: "gopal", unionId: "up" });
+    const withTwo = addRelative(doc, { anchorId: "ramesh", relation: "parent", fields: fields("Savitri Sharma"), id: "savitri" });
+    expect(withTwo.unions.find((u) => u.id === "up")!.partners).toEqual(["gopal", "savitri"]);
+    expect(() => addRelative(withTwo, { anchorId: "ramesh", relation: "parent", fields: fields("Extra") })).toThrow(MutationError);
+  });
+
+  it("attaches pets to their owner", () => {
+    const doc = addRelative(sharma(), { anchorId: "isha", relation: "pet", fields: fields("Mishti"), id: "mishti" });
+    expect(person(doc, "mishti")).toMatchObject({ kind: "pet", ownerId: "isha" });
+  });
+
+  it("rejects anchors from other branches", () => {
+    expect(() => addRelative(sharma(), { anchorId: "venkat", relation: "child", fields: fields("X") })).toThrow(MutationError);
+  });
+});
+
+describe("trash and undo", () => {
+  it("blocks removing someone with children", () => {
+    expect(() => trashPerson(sharma(), "rajesh")).toThrow(/children/);
+    expect(() => trashPerson(sharma(), "arjun")).toThrow(MutationError);
+  });
+
+  it("trashes, restores and undoes through the log", () => {
+    const before = sharma();
+    const trashed = logged(before, trashPerson(before, "isha"), "Arjun", "moved Isha to trash");
+    expect(person(trashed, "isha")!.trashed).toBe(true);
+    expect(canUndo(trashed.log[0])).toBe(true);
+
+    const undone = undo(trashed, trashed.log[0].id);
+    expect(person(undone, "isha")!.trashed).toBeUndefined();
+    expect(undone.log[0].undone).toBe(true);
+    expect(() => undo(undone, undone.log[0].id)).toThrow(MutationError);
+    expect(person(restorePerson(trashed, "isha"), "isha")!.trashed).toBeUndefined();
+  });
+
+  it("undoes an addition by removing the new person and union entry", () => {
+    const before = sharma();
+    const added = logged(
+      before,
+      addRelative(before, { anchorId: "meena", relation: "child", fields: fields("Tara"), id: "tara", unionId: "um" }),
+      "A",
+      "added",
+    );
+    const undone = undo(added, added.log[0].id);
+    expect(person(undone, "tara")).toBeUndefined();
+    expect(undone.unions.some((u) => u.id === "um")).toBe(false);
+  });
+
+  it("undoes an edit", () => {
+    const before = sharma();
+    const edited = logged(before, editPerson(before, "meena", { city: "Mumbai" }), "A", "edited");
+    expect(person(undo(edited, edited.log[0].id), "meena")!.city).toBe("New Delhi");
+  });
+
+  it("does not offer undo for entries without a snapshot", () => {
+    expect(canUndo(sharma().log[0])).toBe(false);
+  });
+});
+
+describe("branches", () => {
+  it("finds the couple at the top of a branch", () => {
+    expect(rootsOf(sharma())).toEqual(["ramesh", "kamla"]);
+  });
+
+  it("splits a family into its own branch without losing anyone", () => {
+    const { source, created } = splitBranch(sharma(), "suresh", { id: "suresh-b", name: "Suresh’s family", color: "b5" });
+    expect(created.people.map((p) => p.id).sort()).toEqual(["anita", "rohan", "suresh"]);
+    expect(created.unions.map((u) => u.id)).toEqual(["u3"]);
+    expect(source.people.some((p) => p.id === "suresh")).toBe(false);
+    expect(source.refs).toContainEqual(expect.objectContaining({ id: "suresh", branchId: "suresh-b" }));
+    expect(source.links).toContainEqual(expect.objectContaining({ personId: "suresh", branchId: "suresh-b", direction: "down" }));
+
+    const docs = [source, created];
+    const view = buildView(docs.map((doc) => ({ doc, role: "owner" as const, ownerName: "" })));
+    expect(view.people.get("rohan")?.access).toBe("full");
+    expect(view.unions.find((u) => u.id === "u1")!.children).toContain("suresh");
+
+    const withoutNew = buildView([{ doc: source, role: "viewer", ownerName: "" }]);
+    expect(withoutNew.people.get("suresh")?.access).toBe("limited");
+    expect(withoutNew.people.has("rohan")).toBe(false);
+    expect(withoutNew.stubs).toContainEqual(expect.objectContaining({ personId: "suresh" }));
+  });
+
+  it("starts a parent branch above someone who married in", () => {
+    const priya = person(sharma(), "priya")!;
+    const doc = parentBranch(priya, { id: "sharma", name: "Sharma family" }, fields("Venkat Iyer", "m"), {
+      id: "iyer2",
+      name: familyName("Venkat Iyer"),
+      color: "b3",
+    });
+    expect(doc.name).toBe("Iyer family");
+    expect(doc.unions[0].children).toEqual(["priya"]);
+    expect(doc.refs[0]).toMatchObject({ id: "priya", branchId: "sharma" });
+  });
+});

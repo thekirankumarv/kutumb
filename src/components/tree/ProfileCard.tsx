@@ -1,0 +1,294 @@
+"use client";
+
+import { useState } from "react";
+import { ageOn, formatDate, year } from "@/lib/model/dates";
+import type { Relation } from "@/lib/model/types";
+import { familyOf, type ViewPerson } from "@/lib/model/view";
+import { Avatar } from "./Avatar";
+import { firstNameOf, useTree } from "./context";
+import styles from "./ProfileCard.module.css";
+
+export type CardAction =
+  | { type: "close" }
+  | { type: "go"; id: string }
+  | { type: "persp" }
+  | { type: "relate" }
+  | { type: "edit" }
+  | { type: "suggest" }
+  | { type: "add"; relation: Relation }
+  | { type: "trash" }
+  | { type: "photo"; file: File }
+  | { type: "share" }
+  | { type: "split" }
+  | { type: "request" };
+
+interface Props {
+  person: ViewPerson;
+  open: boolean;
+  isBranchTop: boolean;
+  splitSize: number;
+  accessRequested: boolean;
+  onAction(action: CardAction): void;
+}
+
+const ROLE_TEXT = { owner: "You own this branch", editor: "You can edit" } as const;
+
+export function ProfileCard({ person, open, isBranchTop, splitSize, accessRequested, onAction }: Props) {
+  const tree = useTree();
+  const [confirmSplit, setConfirmSplit] = useState(false);
+  const [lastId, setLastId] = useState(person.id);
+  if (lastId !== person.id) {
+    setLastId(person.id);
+    setConfirmSplit(false);
+  }
+
+  const branch = tree.view.branches.get(person.branchId);
+  const limited = person.access === "limited";
+  const canEdit = person.role === "owner" || person.role === "editor";
+  const isPet = person.kind === "pet";
+  const first = firstNameOf(person.name);
+  const ownerFirst = firstNameOf(branch?.ownerName ?? "the owner");
+  const pillText = limited
+    ? `${person.branchName} · Not shared with you`
+    : person.role === "viewer"
+      ? `${person.branchName} · View only · ${ownerFirst} manages it`
+      : `${person.branchName} · ${ROLE_TEXT[person.role as "owner" | "editor"]}`;
+  const pillColor = branch ? `c-${branch.doc.color}` : "s-none";
+
+  return (
+    <aside className={`${styles.card} comic ${open ? styles.open : ""}`} aria-label={`${person.name} details`} aria-hidden={!open}>
+      <button className={styles.close} onClick={() => onAction({ type: "close" })} aria-label="Close">
+        ×
+      </button>
+      <div className={styles.stack} key={person.id}>
+        <div className={`${styles.pill} ${pillColor}`}>
+          <i className={styles.swatch} />
+          {pillText}
+        </div>
+        <div className={styles.head}>
+          <Avatar person={person} size="xl" />
+          <div>
+            <h2>{person.name}</h2>
+            <div className={styles.meta}>{limited ? "Private branch" : lifeLine(person)}</div>
+          </div>
+        </div>
+        <RelationBubble person={person} />
+        {limited ? (
+          <>
+            <p className={styles.why}>
+              {first} is shown because {first} is linked to a branch you can see. Photos, details and family belong to the <b>{person.branchName}</b> branch,
+              and its owner decides who sees them.
+            </p>
+            <div className={styles.actions}>
+              {accessRequested ? (
+                <span className="status">Access requested</span>
+              ) : (
+                <button className="btn primary sm" onClick={() => onAction({ type: "request" })}>
+                  Ask for access
+                </button>
+              )}
+            </div>
+          </>
+        ) : (
+          <FullDetails person={person} canEdit={canEdit} onAction={onAction} />
+        )}
+        {!limited && (
+          <div className={styles.actions}>
+            {person.id !== tree.persp && !isPet && (
+              <button className="btn sm" onClick={() => onAction({ type: "persp" })}>
+                See the tree from {first}’s side
+              </button>
+            )}
+            {person.id !== tree.persp && (
+              <button className="btn sm" onClick={() => onAction({ type: "relate" })}>
+                How are we related?
+              </button>
+            )}
+            {canEdit ? (
+              <>
+                <button className="btn sm" onClick={() => onAction({ type: "edit" })}>
+                  Edit details
+                </button>
+                <label className="btn sm">
+                  {person.photo ? "Change photo" : "Add photo"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    hidden
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (file) onAction({ type: "photo", file });
+                    }}
+                  />
+                </label>
+              </>
+            ) : (
+              <button className="btn sm" onClick={() => onAction({ type: "suggest" })}>
+                Suggest an edit
+              </button>
+            )}
+            {person.role === "owner" && !isPet && (
+              <button className="btn sm" onClick={() => (isBranchTop ? onAction({ type: "share" }) : setConfirmSplit(true))}>
+                Share from {first} down
+              </button>
+            )}
+            {canEdit && person.id !== tree.me && (
+              <button className="btn sm ghost danger" onClick={() => onAction({ type: "trash" })}>
+                Move to trash
+              </button>
+            )}
+          </div>
+        )}
+        {confirmSplit && (
+          <div className={styles.confirm}>
+            <b>
+              {first} isn’t at the top of the {person.branchName} branch.
+            </b>{" "}
+            To share only {first} and the {splitSize - 1} {splitSize - 1 === 1 ? "person" : "people"} below, they become their own branch. You stay the owner,
+            and everyone who can see them today still can.
+            <div className={styles.actions}>
+              <button className="btn sm primary" onClick={() => onAction({ type: "split" })}>
+                Make it a branch and share
+              </button>
+              <button className="btn sm ghost" onClick={() => setConfirmSplit(false)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+        {!limited && canEdit && !isPet && (
+          <section>
+            <h3 className={styles.sectionTitle}>Add to {first}’s family</h3>
+            <div className={styles.adds}>
+              {(
+                [
+                  ["parent", "↑", "Parent"],
+                  ["partner", "♥", "Partner"],
+                  ["child", "↓", "Child"],
+                  ["pet", "🐾", "Pet"],
+                ] as const
+              ).map(([relation, icon, text]) => (
+                <button key={relation} onClick={() => onAction({ type: "add", relation })}>
+                  <span>{icon}</span>
+                  {text}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+    </aside>
+  );
+}
+
+function lifeLine(p: ViewPerson) {
+  if (!p.dob) return "Birth date unknown";
+  const age = ageOn(p.dob, p.dod || new Date());
+  const unit = p.kind === "pet" ? "years old" : "yrs";
+  return p.dod ? `${year(p.dob)} – ${year(p.dod)} · ${age} ${unit}` : `b. ${formatDate(p.dob)} · ${age} ${unit}`;
+}
+
+function RelationBubble({ person }: { person: ViewPerson }) {
+  const { persp, me, terms, describeId, firstName, sideOf, colorBy, colorOf, relations } = useTree();
+  const self = persp === me;
+  const who = persp ? firstName(persp) : "";
+  const d = describeId(person.id);
+  let headline: string;
+  let sub: string;
+  if (person.id === persp) {
+    headline = self ? "This is you" : `This is ${who}`;
+    sub = self ? "Everyone’s relation is shown from your side of the family." : `You’re seeing relations from ${who}’s side.`;
+  } else if (!relations.has(person.id)) {
+    headline = d.term;
+    sub = `Not linked to ${who || "you"} in the branches you can see.`;
+  } else {
+    headline = terms === "desi" && d.desi ? d.desi : d.term;
+    const other = d.desi ? ` · ${terms === "desi" ? d.term : d.desi}` : "";
+    sub = `${self ? "Your" : `${who}’s`} ${d.chain}${other}`;
+  }
+  const color = colorBy === "branch" ? colorOf(person.id) : `s-${sideOf(person.id)}`;
+  return (
+    <div className={`bubble ${color}`} data-testid="relation">
+      <strong>{headline}</strong>
+      <span>{sub}</span>
+    </div>
+  );
+}
+
+function FullDetails({ person, canEdit, onAction }: { person: ViewPerson; canEdit: boolean; onAction(a: CardAction): void }) {
+  const tree = useTree();
+  const family = familyOf(tree.view, person.id);
+  const rows = (
+    [
+      ["Parents", family.parents],
+      ["Partner", family.partners],
+      ["Children", family.children],
+      ["Siblings", family.siblings],
+      ["Pets", family.pets],
+      ["Owner", family.owner],
+    ] as const
+  ).filter(([, ids]) => ids.length);
+  const isPet = person.kind === "pet";
+  const place = [person.city, person.country].filter(Boolean).join(", ");
+
+  return (
+    <>
+      <dl className={styles.facts}>
+        {person.birthPlace && (
+          <>
+            <dt>Born in</dt>
+            <dd>{person.birthPlace}</dd>
+          </>
+        )}
+        {place && (
+          <>
+            <dt>{person.dod ? "Lived in" : "Lives in"}</dt>
+            <dd>{place}</dd>
+          </>
+        )}
+        {person.work && (
+          <>
+            <dt>{isPet ? "Breed" : "Work"}</dt>
+            <dd>{person.work}</dd>
+          </>
+        )}
+        {!canEdit && !isPet && !person.dod && (
+          <>
+            <dt>Contact</dt>
+            <dd className={styles.locked}>Hidden from viewers</dd>
+          </>
+        )}
+      </dl>
+      {person.notes && (
+        <section>
+          <h3 className={styles.sectionTitle}>Notes and stories</h3>
+          <p className={styles.note}>{person.notes}</p>
+        </section>
+      )}
+      {rows.length > 0 && (
+        <section>
+          <h3 className={styles.sectionTitle}>Family</h3>
+          <div className={styles.family}>
+            {rows.map(([label, ids]) => (
+              <div key={label} className={styles.familyRow}>
+                <span>{label}</span>
+                <div className="chips">
+                  {ids.map((id) => {
+                    const p = tree.view.people.get(id)!;
+                    return (
+                      <button key={id} className={`chip ${tree.colorOf(id)}`} onClick={() => onAction({ type: "go", id })}>
+                        <Avatar person={p} size="sm" />
+                        {firstNameOf(p.name)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+    </>
+  );
+}

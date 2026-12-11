@@ -1,0 +1,12 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 800 21px var(--display);
+  letter-spacing: -0.02em;
+}
+
+.logo svg {
+  width: 30px;
+  height: 30px;
+}

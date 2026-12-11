@@ -1,0 +1,48 @@
+.app {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.main {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.view {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  opacity: 0;
+  transform: scale(0.985);
+  transition:
+    opacity 0.35s,
+    transform 0.35s,
+    visibility 0s 0.35s;
+}
+
+.active {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.35s,
+    transform 0.35s;
+}
+
+.scroll {
+  overflow: auto;
+  padding: 28px var(--gutter-r) 60px var(--gutter-l);
+}
+
+.state {
+  display: grid;
+  place-content: center;
+  gap: 14px;
+  min-height: 100dvh;
+  padding: 24px;
+  color: var(--muted);
+  text-align: center;
+}

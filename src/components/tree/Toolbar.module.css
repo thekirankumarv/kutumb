@@ -1,0 +1,149 @@
+.bar {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px var(--gutter-r) 10px var(--gutter-l);
+  border-bottom: 2px solid var(--ink);
+  background: var(--surface);
+}
+
+.brand {
+  text-decoration: none;
+}
+
+.tabs {
+  display: flex;
+  margin-left: 6px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--band);
+}
+
+.tabs button {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--muted);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+
+.tabs button[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow:
+    0 1px 0 var(--line),
+    0 2px 8px rgb(20 26 46 / 8%);
+}
+
+.search {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 320px;
+  margin-left: auto;
+  padding: 7px 10px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--muted);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.search:hover {
+  border-color: var(--ink);
+}
+
+.search span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  font: 500 11px var(--mono);
+}
+
+.sync {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--pat);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--pat) 25%, transparent);
+}
+
+.saving .dot {
+  background: var(--inl);
+  animation: blink 0.6s infinite alternate;
+}
+
+@keyframes blink {
+  to {
+    opacity: 0.25;
+  }
+}
+
+@media (max-width: 1060px) {
+  .search span,
+  .search kbd,
+  .sync span:last-child {
+    display: none;
+  }
+
+  .search {
+    flex: 0 0 auto;
+  }
+}
+
+@media (max-width: 860px) {
+  .tabs {
+    order: 10;
+    width: 100%;
+    margin: 0;
+  }
+
+  .tabs button {
+    flex: 1;
+  }
+}
+
+@media (max-width: 600px) {
+  .finder {
+    display: none;
+  }
+
+  .bar :global(.tag) {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .brand span span {
+    display: none;
+  }
+}

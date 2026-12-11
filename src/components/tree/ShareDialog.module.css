@@ -1,0 +1,103 @@
+.pick {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg);
+  font-size: 13px;
+}
+
+.strip {
+  display: flex;
+  padding-left: 6px;
+}
+
+.strip > * {
+  margin-left: -3px;
+}
+
+.heading {
+  margin: 18px 0 4px;
+}
+
+.member {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1.5px solid var(--line);
+}
+
+.member:last-of-type {
+  border-bottom: 0;
+}
+
+.member > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.member small {
+  display: block;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.initial {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--surface);
+  font: 700 13px var(--display);
+}
+
+.role {
+  padding: 6px;
+  border: 2px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg);
+  font-weight: 600;
+}
+
+.invite {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.invite input {
+  flex: 1;
+  min-width: 170px;
+}
+
+.fine {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}

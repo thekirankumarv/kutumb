@@ -1,0 +1,91 @@
+.subtitle {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.full {
+  grid-column: 1 / -1;
+}
+
+.radios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.radios legend {
+  margin-bottom: 6px;
+}
+
+.radios label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.radios label:has(input:checked) {
+  border-color: var(--core);
+  background: color-mix(in oklab, var(--core) 12%, transparent);
+}
+
+.radios input {
+  margin: 0;
+  accent-color: var(--core);
+}
+
+.branch {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px;
+  border: 2px dashed var(--core);
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.branch b {
+  display: block;
+  color: var(--ink);
+}
+
+.branch input {
+  margin-top: 3px;
+  accent-color: var(--core);
+}
+
+.error {
+  margin: 12px 0 0;
+  color: var(--mat);
+  font-weight: 700;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+@media (max-width: 560px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}

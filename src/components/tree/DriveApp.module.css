@@ -1,0 +1,121 @@
+.gate {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 24px;
+  min-height: 100dvh;
+  padding: 32px var(--gutter-r) 32px var(--gutter-l);
+}
+
+.gate > a {
+  text-decoration: none;
+}
+
+.box {
+  display: grid;
+  gap: 16px;
+  width: min(520px, 100%);
+  padding: 28px;
+}
+
+.box h1 {
+  margin: 0;
+  font: 800 28px/1.15 var(--display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.box p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.alt {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--core);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.form {
+  display: grid;
+  gap: 12px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.radios {
+  display: flex;
+  gap: 6px;
+}
+
+.radios label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.radios label:has(input:checked) {
+  border-color: var(--core);
+  background: color-mix(in oklab, var(--core) 12%, transparent);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.note {
+  font-size: 12.5px;
+}
+
+.account {
+  position: relative;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  display: grid;
+  min-width: 240px;
+  padding: 6px;
+}
+
+.menu button {
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu button:hover {
+  background: var(--band);
+}
+
+@media (max-width: 560px) {
+  .row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.box > :global(.btn) {
+  justify-self: start;
+}

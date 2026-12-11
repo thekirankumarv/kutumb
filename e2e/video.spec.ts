@@ -1,0 +1,44 @@
+import { test } from "@playwright/test";
+import { openPerson, settle, signInAs } from "./helpers";
+
+test.skip(!process.env.MEDIA, "Set MEDIA=1 to record the README walkthrough");
+test.use({ viewport: { width: 1280, height: 800 }, video: { mode: "on", size: { width: 1280, height: 800 } } });
+
+test("walkthrough", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop");
+  test.setTimeout(120_000);
+  await page.goto("/demo");
+  await settle(page);
+  await page.waitForTimeout(1200);
+  const card = await openPerson(page, "Riya Verma");
+  await page.waitForTimeout(1800);
+  await card.getByRole("button", { name: "How are we related?" }).click();
+  await page.waitForTimeout(2400);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "English" }).click();
+  await page.waitForTimeout(1500);
+  await page.getByRole("button", { name: "Hindi" }).click();
+  await signInAs(page, "Kabir, your brother");
+  await page.waitForTimeout(2200);
+  await page.getByRole("button", { name: "Branch" }).click();
+  await page.waitForTimeout(2000);
+  await page.getByRole("button", { name: "Side" }).click();
+  await signInAs(page, "Arjun (you)");
+  const meena = await openPerson(page, "Meena Sharma");
+  await page.waitForTimeout(900);
+  await meena.getByRole("button", { name: /Child$/ }).click();
+  const form = page.getByRole("dialog", { name: /Add Meena’s child/ });
+  await form.getByLabel("Full name").pressSequentially("Tara Sharma", { delay: 60 });
+  await form.getByLabel("Female").check();
+  await form.getByLabel("Date of birth").fill("2008-03-14");
+  await page.waitForTimeout(500);
+  await form.getByRole("button", { name: "Add to tree" }).click();
+  await page.waitForTimeout(2200);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Fit the whole tree" }).click();
+  await page.waitForTimeout(1500);
+  await page.getByRole("tab", { name: "Timeline" }).click();
+  await page.waitForTimeout(1800);
+  await page.getByRole("tab", { name: "Tree" }).click();
+  await page.waitForTimeout(1200);
+});

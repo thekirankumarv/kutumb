@@ -1,0 +1,69 @@
+"use client";
+
+import type { Terms } from "@/lib/model/kinship";
+import { useTree, type ColorBy } from "./context";
+import styles from "./Floating.module.css";
+
+export interface AccountOption {
+  id: string;
+  label: string;
+}
+
+interface Props {
+  compact: boolean;
+  accounts?: AccountOption[];
+  accountId: string;
+  onAccount?(id: string): void;
+  onTerms(terms: Terms): void;
+  onColorBy(colorBy: ColorBy): void;
+  onBackToMe(): void;
+}
+
+export function ViewControls({ compact, accounts, accountId, onAccount, onTerms, onColorBy, onBackToMe }: Props) {
+  const { terms, colorBy, persp, me, firstName } = useTree();
+  return (
+    <div className={`${styles.controls} ${compact ? styles.compact : ""} comic`}>
+      {accounts && onAccount && (
+        <div className={styles.row}>
+          <label htmlFor="account">Signed in as</label>
+          <select id="account" value={accountId} onChange={(e) => onAccount(e.target.value)}>
+            {accounts.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.label}
+              </option>
+            ))}
+          </select>
+          <span className="tag" title="Switch to see exactly what each relative sees">
+            Preview
+          </span>
+        </div>
+      )}
+      <div className={styles.row}>
+        <span className="label">Names</span>
+        <div className="seg" role="group" aria-label="Relation names">
+          <button aria-pressed={terms === "desi"} onClick={() => onTerms("desi")}>
+            Hindi
+          </button>
+          <button aria-pressed={terms === "en"} onClick={() => onTerms("en")}>
+            English
+          </button>
+        </div>
+        <span className="label">Colour</span>
+        <div className="seg" role="group" aria-label="Colour people by">
+          <button aria-pressed={colorBy === "side"} onClick={() => onColorBy("side")}>
+            Side
+          </button>
+          <button aria-pressed={colorBy === "branch"} onClick={() => onColorBy("branch")}>
+            Branch
+          </button>
+        </div>
+      </div>
+      {persp && me && persp !== me && (
+        <div className={`${styles.row} ${styles.persp}`}>
+          <span>Labels from {firstName(persp)}’s side</span>
+          <button onClick={onBackToMe}>Back to you</button>
+        </div>
+      )}
+    </div>
+  );
+}
