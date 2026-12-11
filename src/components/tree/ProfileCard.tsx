@@ -91,7 +91,7 @@ export function ProfileCard({ person, open, isBranchTop, splitSize, accessReques
             </div>
           </>
         ) : (
-          <FullDetails person={person} canEdit={canEdit} onAction={onAction} />
+          <FullDetails person={person} onAction={onAction} />
         )}
         {!limited && (
           <div className={styles.actions}>
@@ -218,7 +218,7 @@ function RelationBubble({ person }: { person: ViewPerson }) {
   );
 }
 
-function FullDetails({ person, canEdit, onAction }: { person: ViewPerson; canEdit: boolean; onAction(a: CardAction): void }) {
+function FullDetails({ person, onAction }: { person: ViewPerson; onAction(a: CardAction): void }) {
   const tree = useTree();
   const family = familyOf(tree.view, person.id);
   const rows = (
@@ -262,12 +262,6 @@ function FullDetails({ person, canEdit, onAction }: { person: ViewPerson; canEdi
           <>
             <dt>{isPet ? "Breed" : "Work"}</dt>
             <dd>{person.work}</dd>
-          </>
-        )}
-        {!canEdit && !isPet && !isDeceased(person) && (
-          <>
-            <dt>Contact</dt>
-            <dd className={styles.locked}>Hidden from viewers</dd>
           </>
         )}
       </dl>

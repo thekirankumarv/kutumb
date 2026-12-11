@@ -12,6 +12,9 @@ test("desktop screenshots", async ({ page }, info) => {
   await page.goto("/");
   await page.waitForTimeout(1500);
   await shot(page, "landing");
+  await page.getByRole("heading", { name: /stays free/ }).scrollIntoViewIfNeeded();
+  await page.waitForTimeout(600);
+  await shot(page, "support");
 
   await openDemo(page);
   await page.waitForTimeout(1600);
@@ -20,6 +23,10 @@ test("desktop screenshots", async ({ page }, info) => {
   await openPerson(page, "Riya Verma");
   await page.waitForTimeout(900);
   await shot(page, "profile");
+
+  await openPerson(page, "Sushila Verma");
+  await page.waitForTimeout(900);
+  await shot(page, "memorial");
 
   const card = await openPerson(page, "Riya Verma");
   await card.getByRole("button", { name: "How are we related?" }).click();

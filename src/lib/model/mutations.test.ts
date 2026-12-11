@@ -3,6 +3,7 @@ import {
   addRelative,
   BLANK_FIELDS,
   canUndo,
+  cleanChanges,
   editPerson,
   familyName,
   logged,
@@ -129,5 +130,30 @@ describe("branches", () => {
     expect(doc.name).toBe("Iyer family");
     expect(doc.unions[0].children).toEqual(["priya"]);
     expect(doc.refs[0]).toMatchObject({ id: "priya", branchId: "sharma" });
+  });
+});
+
+describe("cleanChanges", () => {
+  it("keeps only real profile fields with valid values", () => {
+    const cleaned = cleanChanges({
+      city: "Pune",
+      deceased: true,
+      gender: "x",
+      dob: "yesterday",
+      dod: "2020-01-02",
+      photo: "https://evil.example/x.png",
+      id: "hijack",
+      trashed: true,
+      ownerId: "someone",
+    });
+    expect(cleaned).toEqual({ city: "Pune", deceased: true, dod: "2020-01-02" });
+    expect(cleanChanges({ photo: "data:image/jpeg;base64,AAAA", gender: "f" })).toEqual({ photo: "data:image/jpeg;base64,AAAA", gender: "f" });
+    expect(cleanChanges(null)).toEqual({});
+  });
+
+  it("is applied when editing", () => {
+    const doc = editPerson(sharma(), "meena", { city: "Pune", ...({ trashed: true } as object) });
+    expect(person(doc, "meena")).toMatchObject({ city: "Pune" });
+    expect(person(doc, "meena")!.trashed).toBeUndefined();
   });
 });

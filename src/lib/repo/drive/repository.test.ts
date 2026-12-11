@@ -177,6 +177,16 @@ describe("DriveRepository", () => {
     expect((await repo.load()).me).toBe("arjun");
   });
 
+  it("still loads the tree when app settings can't be read", async () => {
+    const drive = fakeDrive([fileOf(sharma, true)]);
+    const failing: typeof fetch = async (input, init) =>
+      new URL(String(input)).searchParams.get("spaces") === "appDataFolder" ? new Response("{}", { status: 403 }) : drive.fetcher(input, init);
+    const repo = new DriveRepository(async () => "token", "https://kutumb.test", failing);
+    const data = await repo.load();
+    expect(data.branches).toHaveLength(1);
+    expect(data.me).toBeNull();
+  });
+
   it("points access requests at Drive's own request page", async () => {
     const { repo } = repoWith([]);
     expect(await repo.requestAccess("abc")).toBe("https://drive.google.com/file/d/abc/view");

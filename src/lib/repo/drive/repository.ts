@@ -1,4 +1,4 @@
-import { MutationError } from "@/lib/model/mutations";
+import { cleanChanges, MutationError } from "@/lib/model/mutations";
 import type { Branch, BranchDoc, Member, Role, Suggestion, WorkspaceData } from "@/lib/model/types";
 import type { Repository, SuggestInput } from "../types";
 import { DriveClient, type TokenSource } from "./api";
@@ -58,7 +58,7 @@ export function parseSuggestion(comment: DriveComment, branchId: string, account
     const verdict = comment.replies?.find((r) => r.action === "resolve")?.content ?? "";
     const status = !comment.resolved ? "pending" : verdict.startsWith("Approved") ? "approved" : "declined";
     const byName = comment.author?.displayName ?? "A relative";
-    return { id: comment.id, type: "edit", branchId, by: comment.author?.me ? accountId : byName, byName, personId, changes, status };
+    return { id: comment.id, type: "edit", branchId, by: comment.author?.me ? accountId : byName, byName, personId, changes: cleanChanges(changes), status };
   } catch {
     return null;
   }
@@ -157,10 +157,14 @@ export class DriveRepository implements Repository {
   }
 
   private async readSettings(): Promise<{ me?: string } | null> {
-    const { files } = await this.client.get<{ files: { id: string }[] }>("/files", { spaces: "appDataFolder", q: `name='${SETTINGS}'`, fields: "files(id)" });
-    if (!files[0]) return null;
-    const content = await this.client.get<unknown>(`/files/${files[0].id}`, { alt: "media" });
-    return typeof content === "string" ? JSON.parse(content) : (content as { me?: string });
+    try {
+      const { files } = await this.client.get<{ files: { id: string }[] }>("/files", { spaces: "appDataFolder", q: `name='${SETTINGS}'`, fields: "files(id)" });
+      if (!files[0]) return null;
+      const content = await this.client.get<unknown>(`/files/${files[0].id}`, { alt: "media" });
+      return typeof content === "string" ? JSON.parse(content) : (content as { me?: string });
+    } catch {
+      return null;
+    }
   }
 
   async setMe(personId: string) {

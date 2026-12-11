@@ -25,16 +25,18 @@ Family trees fall apart in two ways. Younger relatives can’t work out who anyo
 
 ## Screenshots
 
-|                                                                                 |                                                                       |
-| ------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| ![Family tree canvas](docs/screenshots/tree.png)                                | ![Profile card](docs/screenshots/profile.png)                         |
-| **Canvas.** Generations in rows, couples together, each side in its own colour. | **Profile.** Details, notes and the relation from your side.          |
-| ![Relation finder](docs/screenshots/relation-finder.png)                        | ![Branches seen by a brother](docs/screenshots/branches.png)          |
-| **Relation finder.** The path between any two people.                           | **Branches.** What your brother sees, with your wife’s family locked. |
-| ![Approvals](docs/screenshots/approvals.png)                                    | ![Sharing a branch](docs/screenshots/share.png)                       |
-| **Approvals.** Viewers suggest fixes and the owner approves them.               | **Sharing.** Viewer or editor access for each branch.                 |
-| ![Places](docs/screenshots/places.png)                                          | ![Timeline](docs/screenshots/timeline.png)                            |
-| **Places.** Where everyone lives.                                               | **Timeline.** Births, weddings and losses by decade.                  |
+|                                                                                      |                                                                       |
+| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| ![Family tree canvas](docs/screenshots/tree.png)                                     | ![Profile card](docs/screenshots/profile.png)                         |
+| **Canvas.** Generations in rows, couples together, each side in its own colour.      | **Profile.** Details, notes and the relation from your side.          |
+| ![Relation finder](docs/screenshots/relation-finder.png)                             | ![Branches seen by a brother](docs/screenshots/branches.png)          |
+| **Relation finder.** The path between any two people.                                | **Branches.** What your brother sees, with your wife’s family locked. |
+| ![Approvals](docs/screenshots/approvals.png)                                         | ![Sharing a branch](docs/screenshots/share.png)                       |
+| **Approvals.** Viewers suggest fixes and the owner approves them.                    | **Sharing.** Viewer or editor access for each branch.                 |
+| ![Remembering someone who passed away](docs/screenshots/memorial.png)                | ![Support section](docs/screenshots/support.png)                      |
+| **In loving memory.** A dotted ring and their dates for people who have passed away. | **Free forever.** Support the project with a coffee.                  |
+| ![Places](docs/screenshots/places.png)                                               | ![Timeline](docs/screenshots/timeline.png)                            |
+| **Places.** Where everyone lives.                                                    | **Timeline.** Births, weddings and losses by decade.                  |
 
 <p align="center">
   <img src="docs/screenshots/mobile-tree.png" width="200" alt="Tree on a phone" />
@@ -145,7 +147,6 @@ Your family data never lives on the website, only in Google Drive. That makes mo
 - Kutumb has no backend.
 - Your tree lives in your Google Drive and in the Drive accounts of relatives who own other branches.
 - Which person is “you” is saved in your Drive’s hidden app data folder.
-- Contact details of living people are hidden from viewers.
 
 ## Support
 

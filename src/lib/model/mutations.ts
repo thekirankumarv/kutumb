@@ -23,6 +23,32 @@ export const BLANK_FIELDS: PersonFields = {
 
 export class MutationError extends Error {}
 
+const GENDERS = new Set(["m", "f", "o"]);
+const MAX_PHOTO = 600_000;
+
+export function cleanChanges(input: unknown): Partial<PersonFields> {
+  if (!input || typeof input !== "object") return {};
+  const out: Partial<PersonFields> = {};
+  for (const [key, value] of Object.entries(input)) {
+    if (!(key in BLANK_FIELDS)) continue;
+    const k = key as keyof PersonFields;
+    if (k === "deceased") {
+      if (typeof value === "boolean") out.deceased = value;
+    } else if (typeof value !== "string") {
+      continue;
+    } else if (k === "gender") {
+      if (GENDERS.has(value)) out.gender = value as PersonFields["gender"];
+    } else if (k === "photo") {
+      if (value === "" || (value.startsWith("data:image/") && value.length <= MAX_PHOTO)) out.photo = value;
+    } else if (k === "dob" || k === "dod") {
+      if (value === "" || /^\d{4}-\d{2}-\d{2}$/.test(value)) out[k] = value;
+    } else {
+      out[k] = value.slice(0, 4000);
+    }
+  }
+  return out;
+}
+
 export function emptyDoc(id: string, name: string, color: BranchColor): BranchDoc {
   return { version: 1, id, name, color, people: [], unions: [], refs: [], links: [], log: [] };
 }
@@ -127,7 +153,7 @@ export function addRelative(doc: BranchDoc, input: AddInput): BranchDoc {
 }
 
 export function editPerson(doc: BranchDoc, id: string, changes: Partial<PersonFields>): BranchDoc {
-  return replacePerson(doc, { ...getPerson(doc, id), ...changes });
+  return replacePerson(doc, { ...getPerson(doc, id), ...cleanChanges(changes) });
 }
 
 export function dependentsOf(doc: BranchDoc, id: string): string[] {
