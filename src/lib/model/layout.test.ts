@@ -103,3 +103,17 @@ describe("resolveOverlaps", () => {
     expect(resolveOverlaps([0, 10, 400], [0, 0, 0], 100)).toEqual([-45, 55, 400]);
   });
 });
+
+describe("autoLayout with siblings but no parents", () => {
+  it("keeps parentless siblings on one row", () => {
+    const docs = sampleDocs();
+    const sharma = docs.find((d) => d.id === "sharma")!;
+    const orphan = sharma.people.find((p) => p.kind === "human" && !sharma.unions.some((u) => u.children.includes(p.id)))!;
+    sharma.people.push({ ...orphan, id: "sib", name: "Sib" });
+    sharma.unions.push({ id: "us", partners: [], children: [orphan.id, "sib"] });
+    const pos = autoLayout(buildView([{ doc: sharma, role: "owner", ownerName: "" }]));
+    expect(pos.get("sib")!.y).toBe(pos.get(orphan.id)!.y);
+    for (const p of pos.values()) expect(Number.isFinite(p.x)).toBe(true);
+    expectNoOverlaps(pos);
+  });
+});

@@ -188,3 +188,16 @@
     max-height: calc(100% - 20px);
   }
 }
+
+.confirmText {
+  margin: 0 0 18px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.confirmActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}

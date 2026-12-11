@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { canUndo } from "@/lib/model/mutations";
 import { FIELD_LABELS, type PersonFields, type Suggestion } from "@/lib/model/types";
 import { firstNameOf, useTree } from "./context";
+import { Dialog } from "./Dialog";
 import styles from "./Panel.module.css";
 
 export type ActivityTab = "changes" | "approvals" | "trash";
@@ -41,6 +43,7 @@ export function pendingForOwner(suggestions: Suggestion[], ownedBranches: Set<st
 
 export function ActivityPanel({ tab, suggestions, busy, onTab, onUndo, onRestore, onResolve, onClose }: Props) {
   const { view, account } = useTree();
+  const [pendingUndo, setPendingUndo] = useState<{ branchId: string; entryId: string; text: string } | null>(null);
   const branches = [...view.branches.values()];
   const owned = new Set(branches.filter((b) => b.role === "owner").map((b) => b.doc.id));
   const editable = new Set(branches.filter((b) => b.role !== "viewer").map((b) => b.doc.id));
@@ -56,6 +59,29 @@ export function ActivityPanel({ tab, suggestions, busy, onTab, onUndo, onRestore
 
   return (
     <aside className={`${styles.panel} comic`} aria-label="Activity">
+      {pendingUndo && (
+        <Dialog label="Undo this change?" width={420} onClose={() => setPendingUndo(null)}>
+          <h3>Undo this change?</h3>
+          <p className={styles.confirmText}>
+            “{pendingUndo.text}” will be reversed and everything it touched goes back to how it was before. Undo can’t be undone.
+          </p>
+          <div className={styles.confirmActions}>
+            <button className="btn" autoFocus onClick={() => setPendingUndo(null)}>
+              Keep it
+            </button>
+            <button
+              className="btn primary"
+              disabled={busy}
+              onClick={() => {
+                onUndo(pendingUndo.branchId, pendingUndo.entryId);
+                setPendingUndo(null);
+              }}
+            >
+              Yes, undo
+            </button>
+          </div>
+        </Dialog>
+      )}
       <button className={styles.close} onClick={onClose} aria-label="Close">
         ×
       </button>
@@ -86,7 +112,11 @@ export function ActivityPanel({ tab, suggestions, busy, onTab, onUndo, onRestore
                 </small>
                 {canUndo(entry) && editable.has(branchId) && (
                   <div className={styles.buttons}>
-                    <button className="btn sm ghost" disabled={busy} onClick={() => onUndo(branchId, entry.id)}>
+                    <button
+                      className="btn sm ghost"
+                      disabled={busy}
+                      onClick={() => setPendingUndo({ branchId, entryId: entry.id, text: `${firstNameOf(entry.by)} ${entry.text}` })}
+                    >
                       Undo
                     </button>
                   </div>

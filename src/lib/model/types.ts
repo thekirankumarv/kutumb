@@ -2,10 +2,11 @@ export type Gender = "m" | "f" | "o";
 export type Kind = "human" | "pet";
 export type Role = "owner" | "editor" | "viewer";
 export type BranchColor = "b1" | "b2" | "b3" | "b4" | "b5" | "b6";
-export type Relation = "parent" | "partner" | "child" | "pet";
+export type Relation = "parent" | "partner" | "child" | "sibling" | "pet";
 
 export interface PersonFields {
   name: string;
+  shortName?: string;
   gender: Gender;
   dob: string;
   dod: string;
@@ -20,6 +21,7 @@ export interface PersonFields {
 
 export const FIELD_LABELS: Record<keyof PersonFields, string> = {
   name: "Name",
+  shortName: "Name on tree",
   gender: "Gender",
   dob: "Date of birth",
   dod: "Date of passing",

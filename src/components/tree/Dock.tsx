@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { isDeceased, nextBirthday } from "@/lib/model/dates";
+import { hasBirthday, isDeceased, nextBirthday } from "@/lib/model/dates";
 import { branchHighlight } from "@/lib/model/view";
 import { Avatar } from "./Avatar";
 import type { Highlight } from "./canvas/Canvas";
@@ -20,7 +20,7 @@ export function Dock({ today, onGo, onHighlight }: Props) {
   const upcoming = useMemo(
     () =>
       [...view.people.values()]
-        .filter((p) => p.access === "full" && p.dob && !isDeceased(p))
+        .filter((p) => p.access === "full" && hasBirthday(p.dob) && !isDeceased(p))
         .map((p) => ({ p, ...nextBirthday(p.dob, today) }))
         .sort((a, b) => a.days - b.days)
         .slice(0, 4),
@@ -38,8 +38,8 @@ export function Dock({ today, onGo, onHighlight }: Props) {
             <button key={p.id} className={styles.birthday} onClick={() => onGo(p.id)}>
               <Avatar person={p} size="md" />
               <span>
-                <b>{firstNameOf(p.name)}</b>
-                <small>turns {turns}</small>
+                <b>{p.shortName || firstNameOf(p.name)}</b>
+                <small>{turns === null ? "birthday" : `turns ${turns}`}</small>
               </span>
               <em>{days === 0 ? "today 🎂" : days === 1 ? "tomorrow" : `in ${days} days`}</em>
             </button>

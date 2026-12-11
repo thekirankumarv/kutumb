@@ -2,7 +2,7 @@
 
 import { ageOn, formatDate, year } from "@/lib/model/dates";
 import { Avatar } from "./Avatar";
-import { useTree } from "./context";
+import { firstNameOf, useTree } from "./context";
 import styles from "./SideViews.module.css";
 
 interface Event {
@@ -18,14 +18,20 @@ export function TimelineView({ onGo }: { onGo(id: string): void }) {
   const events: Event[] = [];
   for (const p of view.people.values()) {
     if (p.access !== "full") continue;
-    if (p.dob)
+    if (year(p.dob))
       events.push({ date: p.dob, id: p.id, title: p.kind === "pet" ? `${p.name} joined the family` : `${p.name} was born`, detail: p.birthPlace || p.city });
     if (p.dod) events.push({ date: p.dod, id: p.id, title: `${p.name} passed away`, detail: `Aged ${ageOn(p.dob, p.dod) ?? "unknown"}` });
   }
   for (const u of view.unions) {
     const [a, b] = u.partners.map((id) => view.people.get(id)!);
     if (u.date && a && b && a.access === "full" && b.access === "full") {
-      events.push({ date: u.date, id: a.id, partner: b.id, title: `${a.name.split(" ")[0]} and ${b.name.split(" ")[0]} married`, detail: u.place ?? "" });
+      events.push({
+        date: u.date,
+        id: a.id,
+        partner: b.id,
+        title: `${a.shortName || firstNameOf(a.name)} and ${b.shortName || firstNameOf(b.name)} married`,
+        detail: u.place ?? "",
+      });
     }
   }
   events.sort((x, y) => x.date.localeCompare(y.date));

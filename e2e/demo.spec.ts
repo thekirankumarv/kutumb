@@ -81,6 +81,11 @@ test.describe("demo tree", () => {
 
     const panel = await openActivity(page, "Changes");
     await panel.getByRole("button", { name: "Undo" }).first().click();
+    const confirm = page.getByRole("dialog", { name: "Undo this change?" });
+    await confirm.getByRole("button", { name: "Keep it" }).click();
+    await expect(page.locator("[data-id]").filter({ hasText: "Tara" })).toHaveCount(1);
+    await panel.getByRole("button", { name: "Undo" }).first().click();
+    await confirm.getByRole("button", { name: "Yes, undo" }).click();
     await expect(page.locator("[data-id]").filter({ hasText: "Tara" })).toHaveCount(0);
   });
 

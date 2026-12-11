@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageOn, isDeceased, nextBirthday, year } from "./dates";
+import { ageOn, formatDate, hasBirthday, isDeceased, nextBirthday, precisionOf, year } from "./dates";
 
 describe("dates", () => {
   it("counts age only after the birthday has passed", () => {
@@ -16,6 +16,21 @@ describe("dates", () => {
 
   it("extracts the year", () => {
     expect(year("1951-01-15")).toBe("1951");
+    expect(year("1951")).toBe("1951");
+    expect(year("--01-15")).toBe("");
+  });
+
+  it("handles a hidden year or a year-only birth date", () => {
+    expect(precisionOf("1951-01-15")).toBe("full");
+    expect(precisionOf("--01-15")).toBe("day");
+    expect(precisionOf("1951")).toBe("year");
+    expect(precisionOf("--01-")).toBeNull();
+    expect(ageOn("--08-15", "2026-08-15")).toBeNull();
+    expect(ageOn("1998", "2026-08-15")).toBe(28);
+    expect(hasBirthday("1998")).toBe(false);
+    expect(nextBirthday("--12-18", new Date(2026, 11, 11))).toEqual({ days: 7, turns: null });
+    expect(formatDate("1998")).toBe("1998");
+    expect(formatDate("--08-15")).toBe("15 Aug");
   });
 });
 

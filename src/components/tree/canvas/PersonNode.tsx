@@ -3,6 +3,7 @@
 import { memo } from "react";
 import { isDeceased, year } from "@/lib/model/dates";
 import type { ViewPerson } from "@/lib/model/view";
+import { firstNameOf, nameWords } from "../context";
 import styles from "./Canvas.module.css";
 
 interface Props {
@@ -21,7 +22,7 @@ interface Props {
 const initials = (p: ViewPerson) =>
   p.kind === "pet"
     ? "🐾"
-    : p.name
+    : (p.shortName || nameWords(p.name).join(" "))
         .split(/\s+/)
         .map((w) => w[0])
         .slice(0, 2)
@@ -69,7 +70,7 @@ function PersonNodeBase({ person, x, y, label, ariaLabel, color, isMe, selected,
           </g>
         )}
         <text className={styles.name} textAnchor="middle" y={60}>
-          {person.name.split(" ")[0]}
+          {person.shortName || firstNameOf(person.name)}
         </text>
         {label && (
           <text className={styles.relation} textAnchor="middle" y={76}>
@@ -78,7 +79,7 @@ function PersonNodeBase({ person, x, y, label, ariaLabel, color, isMe, selected,
         )}
         {isDeceased(person) && !limited && (
           <text className={styles.years} textAnchor="middle" y={91}>
-            {person.dob && person.dod ? `${year(person.dob)}–${year(person.dod)}` : "In memory"}
+            {year(person.dob) && person.dod ? `${year(person.dob)}–${year(person.dod)}` : "In memory"}
           </text>
         )}
       </g>

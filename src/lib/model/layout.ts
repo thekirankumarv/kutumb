@@ -1,3 +1,4 @@
+import { year } from "./dates";
 import type { TreeView } from "./view";
 
 export interface Point {
@@ -42,7 +43,7 @@ export function autoLayout(view: TreeView, options: LayoutOptions = LAYOUT): Map
     for (const c of f.children) asChild.set(c, [...(asChild.get(c) ?? []), f]);
   }
 
-  const dob = (id: string) => view.people.get(id)?.dob || "9999";
+  const dob = (id: string) => (year(view.people.get(id)?.dob ?? "") ? view.people.get(id)!.dob : "9999");
   const byAge = (a: string, b: string) => dob(a).localeCompare(dob(b));
 
   const result = new Map<string, Point>();

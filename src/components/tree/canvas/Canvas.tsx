@@ -87,7 +87,11 @@ export const Canvas = forwardRef<CanvasHandle, Props>(function Canvas(
       view.unions
         .map((u) => {
           const pts = u.partners.map((id) => positions.get(id)).filter((p): p is Point => !!p);
-          if (!pts.length) return null;
+          if (!pts.length) {
+            const kids = u.children.map((id) => positions.get(id)).filter((p): p is Point => !!p);
+            if (kids.length < 2) return null;
+            return { union: u, at: { x: kids.reduce((s, p) => s + p.x, 0) / kids.length, y: kids[0].y - LAYOUT.row / 2 } };
+          }
           return { union: u, at: { x: pts.reduce((s, p) => s + p.x, 0) / pts.length, y: pts.reduce((s, p) => s + p.y, 0) / pts.length } };
         })
         .filter((u): u is NonNullable<typeof u> => !!u),

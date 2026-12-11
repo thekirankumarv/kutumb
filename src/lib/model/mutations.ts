@@ -1,3 +1,4 @@
+import { DOB_PATTERN } from "./dates";
 import type { BranchColor, BranchDoc, BranchLink, Person, PersonFields, PersonRef, Relation, Snapshot, Union } from "./types";
 
 export const newId = () => crypto.randomUUID().replace(/-/g, "").slice(0, 16);
@@ -9,6 +10,7 @@ type Entity = Person | Union | PersonRef | BranchLink;
 
 export const BLANK_FIELDS: PersonFields = {
   name: "",
+  shortName: "",
   gender: "o",
   dob: "",
   dod: "",
@@ -40,8 +42,10 @@ export function cleanChanges(input: unknown): Partial<PersonFields> {
       if (GENDERS.has(value)) out.gender = value as PersonFields["gender"];
     } else if (k === "photo") {
       if (value === "" || (value.startsWith("data:image/") && value.length <= MAX_PHOTO)) out.photo = value;
-    } else if (k === "dob" || k === "dod") {
-      if (value === "" || /^\d{4}-\d{2}-\d{2}$/.test(value)) out[k] = value;
+    } else if (k === "dob") {
+      if (value === "" || DOB_PATTERN.test(value)) out.dob = value;
+    } else if (k === "dod") {
+      if (value === "" || /^\d{4}-\d{2}-\d{2}$/.test(value)) out.dod = value;
     } else {
       out[k] = value.slice(0, 4000);
     }
@@ -130,6 +134,12 @@ export function addRelative(doc: BranchDoc, input: AddInput): BranchDoc {
   const withPerson: BranchDoc = { ...doc, people: [...doc.people, person] };
 
   if (relation === "pet") return withPerson;
+
+  if (relation === "sibling") {
+    const parents = doc.unions.find((u) => u.children.includes(anchorId));
+    if (parents) return replaceUnion(withPerson, { ...parents, children: [...parents.children, id] });
+    return { ...withPerson, unions: [...doc.unions, { id: unionId, partners: [], children: [anchorId, id] }] };
+  }
 
   if (relation === "child") {
     const asPartner = doc.unions.filter((u) => u.partners.includes(anchorId));

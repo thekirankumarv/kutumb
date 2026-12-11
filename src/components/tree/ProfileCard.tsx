@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ageOn, formatDate, isDeceased, year } from "@/lib/model/dates";
+import { ageOn, formatDate, isDeceased, precisionOf, year } from "@/lib/model/dates";
 import type { Relation } from "@/lib/model/types";
 import { familyOf, type ViewPerson } from "@/lib/model/view";
 import { Avatar } from "./Avatar";
@@ -167,6 +167,7 @@ export function ProfileCard({ person, open, isBranchTop, splitSize, accessReques
                   ["parent", "↑", "Parent"],
                   ["partner", "♥", "Partner"],
                   ["child", "↓", "Child"],
+                  ["sibling", "↔", "Sibling"],
                   ["pet", "🐾", "Pet"],
                 ] as const
               ).map(([relation, icon, text]) => (
@@ -186,9 +187,11 @@ export function ProfileCard({ person, open, isBranchTop, splitSize, accessReques
 function lifeLine(p: ViewPerson) {
   if (!p.dob) return isDeceased(p) ? "In loving memory" : "Birth date unknown";
   const unit = p.kind === "pet" ? "years old" : "yrs";
-  if (p.dod) return `${year(p.dob)} – ${year(p.dod)} · ${ageOn(p.dob, p.dod)} ${unit}`;
+  const about = precisionOf(p.dob) === "year" ? "about " : "";
+  if (!year(p.dob)) return `Birthday ${formatDate(p.dob)}${isDeceased(p) ? " · in loving memory" : ""}`;
+  if (p.dod) return `${year(p.dob)} – ${year(p.dod)} · ${about}${ageOn(p.dob, p.dod)} ${unit}`;
   if (isDeceased(p)) return `b. ${formatDate(p.dob)} · in loving memory`;
-  return `b. ${formatDate(p.dob)} · ${ageOn(p.dob, new Date())} ${unit}`;
+  return `b. ${formatDate(p.dob)} · ${about}${ageOn(p.dob, new Date())} ${unit}`;
 }
 
 function RelationBubble({ person }: { person: ViewPerson }) {
@@ -242,7 +245,7 @@ function FullDetails({ person, onAction }: { person: ViewPerson; onAction(a: Car
             <dt>Passed away</dt>
             <dd>
               {person.dod ? formatDate(person.dod) : "Date not known"}
-              {person.dod && person.dob ? ` · aged ${ageOn(person.dob, person.dod)}` : ""}
+              {person.dod && year(person.dob) ? ` · aged ${ageOn(person.dob, person.dod)}` : ""}
             </dd>
           </>
         )}

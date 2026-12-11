@@ -29,4 +29,17 @@ export function useTree() {
   return value;
 }
 
-export const firstNameOf = (name: string) => name.trim().split(/\s+/)[0] ?? name;
+const TITLES = new Set(["dr", "mr", "mrs", "ms", "miss", "prof", "smt", "shri", "sri", "late"]);
+
+const isTitleOrInitial = (word: string) => {
+  const bare = word.replace(/\./g, "").toLowerCase();
+  return word.endsWith(".") || bare.length <= 1 || TITLES.has(bare);
+};
+
+export const nameWords = (name: string) => {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const kept = words.filter((w) => !isTitleOrInitial(w));
+  return kept.length ? kept : words;
+};
+
+export const firstNameOf = (name: string) => nameWords(name)[0] ?? name;

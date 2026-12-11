@@ -49,6 +49,24 @@
   accent-color: var(--core);
 }
 
+.dob {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.dob legend {
+  margin-bottom: 6px;
+}
+
+.dob > * {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
 .branch {
   display: flex;
   gap: 10px;
@@ -96,10 +114,15 @@
 }
 
 .footer {
+  position: sticky;
+  bottom: -22px;
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  margin-top: 18px;
+  margin: 18px -22px -22px;
+  padding: 12px 22px 22px;
+  background: var(--surface);
+  border-top: 2px solid var(--line);
 }
 
 @media (max-width: 560px) {

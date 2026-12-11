@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { shrinkImage } from "@/lib/image";
+import { precisionOf, type DobPrecision } from "@/lib/model/dates";
 import { BLANK_FIELDS, familyName } from "@/lib/model/mutations";
 import type { Gender, PersonFields, Relation } from "@/lib/model/types";
 import type { ViewPerson } from "@/lib/model/view";
@@ -21,26 +22,31 @@ interface Props {
   onClose(): void;
 }
 
-const RELATION_WORD: Record<Relation, string> = { parent: "parent", partner: "partner", child: "child", pet: "pet" };
+const RELATION_WORD: Record<Relation, string> = { parent: "parent", partner: "partner", child: "child", sibling: "sibling", pet: "pet" };
 const GENDERS: [Gender, string][] = [
   ["m", "Male"],
   ["f", "Female"],
   ["o", "Other"],
 ];
+const MONTHS = Array.from({ length: 12 }, (_, i) => new Date(2000, i, 1).toLocaleDateString("en-IN", { month: "long" }));
+const pad = (n: number | string) => String(n).padStart(2, "0");
 
 export function PersonForm({ form, busy, onSubmit, onClose }: Props) {
   const source = form.mode === "add" ? null : form.person;
   const isPet = form.mode === "add" ? form.relation === "pet" : source!.kind === "pet";
   const [fields, setFields] = useState<PersonFields>(() => {
     if (source) {
-      const { name, gender, dob, dod, deceased, birthPlace, city, country, work, notes, photo } = source;
-      return { name, gender, dob, dod, deceased: Boolean(deceased || dod), birthPlace, city, country, work, notes, photo };
+      const { name, shortName = "", gender, dob, dod, deceased, birthPlace, city, country, work, notes, photo } = source;
+      return { name, shortName, gender, dob, dod, deceased: Boolean(deceased || dod), birthPlace, city, country, work, notes, photo };
     }
     const anchor = (form as Extract<FormMode, { mode: "add" }>).anchor;
     return { ...BLANK_FIELDS, gender: isPet ? "o" : "m", city: anchor.city, country: anchor.country };
   });
   const [newBranch, setNewBranch] = useState(form.mode === "add" && (form.branchChoice === "required" || form.suggestBranch));
   const [error, setError] = useState("");
+  const [dobMode, setDobMode] = useState<DobPrecision>(() => precisionOf(fields.dob) ?? "full");
+  const dobMonth = dobMode === "day" ? fields.dob.slice(2, 4) : "";
+  const dobDay = dobMode === "day" ? fields.dob.slice(5, 7) : "";
 
   const set = <K extends keyof PersonFields>(key: K, value: PersonFields[K]) => setFields((f) => ({ ...f, [key]: value }));
 
@@ -66,11 +72,19 @@ export function PersonForm({ form, busy, onSubmit, onClose }: Props) {
       setError("Enter a name first.");
       return;
     }
-    if (fields.dob && fields.dod && fields.dod < fields.dob) {
+    if (fields.dob && !precisionOf(fields.dob)) {
+      setError(dobMode === "day" ? "Pick both the month and the day of birth." : "Enter the birth year as four digits, like 1958.");
+      return;
+    }
+    if (dobMode === "day" && +dobDay > new Date(2000, +dobMonth, 0).getDate()) {
+      setError(`${MONTHS[+dobMonth - 1]} doesn’t have ${+dobDay} days.`);
+      return;
+    }
+    if (fields.dob && fields.dod && /^\d/.test(fields.dob) && fields.dod.slice(0, fields.dob.length) < fields.dob) {
       setError("The date of passing can’t be before the date of birth.");
       return;
     }
-    onSubmit({ ...fields, name: fields.name.trim() }, newBranch);
+    onSubmit({ ...fields, name: fields.name.trim(), shortName: fields.shortName?.trim() ?? "" }, newBranch);
   };
 
   const onPhoto = async (file: File | undefined) => {
@@ -92,6 +106,17 @@ export function PersonForm({ form, busy, onSubmit, onClose }: Props) {
             Full name
             <input autoFocus value={fields.name} onChange={(e) => set("name", e.target.value)} placeholder={isPet ? "e.g. Mishti" : "e.g. Kavya Sharma"} />
           </label>
+          <label className={`field ${styles.full}`}>
+            <span>
+              Name on tree <span className={styles.optional}>(optional)</span>
+            </span>
+            <input
+              value={fields.shortName ?? ""}
+              onChange={(e) => set("shortName", e.target.value)}
+              placeholder={fields.name.trim() ? firstNameOf(fields.name) : "Short name shown under the circle"}
+              maxLength={24}
+            />
+          </label>
           {!isPet && (
             <fieldset className={`${styles.full} ${styles.radios}`}>
               <legend className="label">Gender</legend>
@@ -103,10 +128,56 @@ export function PersonForm({ form, busy, onSubmit, onClose }: Props) {
               ))}
             </fieldset>
           )}
-          <label className="field">
-            Date of birth
-            <input type="date" value={fields.dob} onChange={(e) => set("dob", e.target.value)} />
-          </label>
+          <fieldset className={`${styles.full} ${styles.dob}`}>
+            <legend className="label">Date of birth</legend>
+            <select
+              className="input"
+              aria-label="How much of the birth date to save"
+              value={dobMode}
+              onChange={(e) => {
+                setDobMode(e.target.value as DobPrecision);
+                set("dob", "");
+              }}
+            >
+              <option value="full">Full date</option>
+              <option value="day">Day and month only</option>
+              <option value="year">Year only</option>
+            </select>
+            {dobMode === "full" && (
+              <input type="date" className="input" aria-label="Date of birth" value={fields.dob} onChange={(e) => set("dob", e.target.value)} />
+            )}
+            {dobMode === "day" && (
+              <>
+                <select className="input" aria-label="Birth month" value={dobMonth} onChange={(e) => set("dob", `--${e.target.value}-${dobDay}`)}>
+                  <option value="">Month</option>
+                  {MONTHS.map((m, i) => (
+                    <option key={m} value={pad(i + 1)}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+                <select className="input" aria-label="Birth day" value={dobDay} onChange={(e) => set("dob", `--${dobMonth}-${e.target.value}`)}>
+                  <option value="">Day</option>
+                  {Array.from({ length: 31 }, (_, i) => (
+                    <option key={i} value={pad(i + 1)}>
+                      {i + 1}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
+            {dobMode === "year" && (
+              <input
+                className="input"
+                aria-label="Birth year"
+                inputMode="numeric"
+                placeholder="e.g. 1958"
+                maxLength={4}
+                value={fields.dob}
+                onChange={(e) => set("dob", e.target.value.replace(/\D/g, ""))}
+              />
+            )}
+          </fieldset>
           <label className={`${styles.full} ${styles.passed}`}>
             <input
               type="checkbox"

@@ -48,6 +48,18 @@ describe("addRelative", () => {
     expect(person(doc, "mishti")).toMatchObject({ kind: "pet", ownerId: "isha" });
   });
 
+  it("adds a sibling to the shared parents, or starts a parentless family", () => {
+    const withParents = addRelative(sharma(), { anchorId: "aanya", relation: "sibling", fields: fields("Kavya Sharma"), id: "kavya" });
+    expect(withParents.unions.find((u) => u.id === "u7")!.children).toEqual(["aanya", "kavya"]);
+
+    const base = sharma();
+    const orphan = base.people.find((p) => p.kind === "human" && !base.unions.some((u) => u.children.includes(p.id)))!;
+    const doc = addRelative(base, { anchorId: orphan.id, relation: "sibling", fields: fields("Sis"), id: "sis", unionId: "us" });
+    expect(doc.unions.find((u) => u.id === "us")).toEqual({ id: "us", partners: [], children: [orphan.id, "sis"] });
+    const withParent = addRelative(doc, { anchorId: "sis", relation: "parent", fields: fields("Mum"), id: "mum" });
+    expect(withParent.unions.find((u) => u.id === "us")!.partners).toEqual(["mum"]);
+  });
+
   it("rejects anchors from other branches", () => {
     expect(() => addRelative(sharma(), { anchorId: "venkat", relation: "child", fields: fields("X") })).toThrow(MutationError);
   });
@@ -149,6 +161,10 @@ describe("cleanChanges", () => {
     expect(cleaned).toEqual({ city: "Pune", deceased: true, dod: "2020-01-02" });
     expect(cleanChanges({ photo: "data:image/jpeg;base64,AAAA", gender: "f" })).toEqual({ photo: "data:image/jpeg;base64,AAAA", gender: "f" });
     expect(cleanChanges(null)).toEqual({});
+    expect(cleanChanges({ dob: "--03-14" })).toEqual({ dob: "--03-14" });
+    expect(cleanChanges({ dob: "1958" })).toEqual({ dob: "1958" });
+    expect(cleanChanges({ dob: "--03-" })).toEqual({});
+    expect(cleanChanges({ dod: "1958" })).toEqual({});
   });
 
   it("is applied when editing", () => {

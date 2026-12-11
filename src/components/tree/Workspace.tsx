@@ -89,7 +89,7 @@ function Loaded({ repo, accounts, onAccount, accountSlot, api, view }: Props & {
   const [tab, setTab] = useState<ViewTab>("tree");
   const [selected, setSelected] = useState<string | null>(null);
   const [persp, setPersp] = useState<string | null>(data.me);
-  const [terms, setTerms] = usePreference<Terms>("kutumb:terms", "desi");
+  const [terms, setTerms] = usePreference<Terms>("kutumb:terms", "en");
   const [colorBy, setColorBy] = usePreference<ColorBy>("kutumb:color", "side");
   const [panel, setPanel] = useState<"finder" | "activity" | null>(null);
   const [finder, setFinder] = useState({ from: data.me ?? "", to: "" });
@@ -210,11 +210,19 @@ function Loaded({ repo, accounts, onAccount, accountSlot, api, view }: Props & {
   };
 
   const openAdd = (anchor: ViewPerson, relation: Relation) => {
+    const parents = view.unions.find((u) => u.children.includes(anchor.id));
+    if (relation === "sibling" && parents) {
+      const branch = view.branches.get(parents.branchId);
+      if (!branch || branch.role === "viewer") {
+        return notify(
+          `${firstNameOf(anchor.name)}’s family is in the ${branch?.doc.name ?? "other"} branch. Ask ${firstNameOf(branch?.ownerName ?? "its owner")} to add siblings.`,
+        );
+      }
+    }
     if (relation !== "parent") {
       setForm({ mode: "add", anchor, relation, branchChoice: "none", suggestBranch: false });
       return;
     }
-    const parents = view.unions.find((u) => u.children.includes(anchor.id));
     if (parents) {
       if (parents.partners.length >= 2) return notify(`${firstNameOf(anchor.name)} already has two parents in the tree.`);
       const branch = view.branches.get(parents.branchId);
@@ -300,7 +308,7 @@ function Loaded({ repo, accounts, onAccount, accountSlot, api, view }: Props & {
   const submitForm = async (fields: PersonFields, newBranch: boolean) => {
     if (!form) return;
     if (form.mode === "add") {
-      const parents = form.relation === "parent" ? view.unions.find((u) => u.children.includes(form.anchor.id)) : undefined;
+      const parents = form.relation === "parent" || form.relation === "sibling" ? view.unions.find((u) => u.children.includes(form.anchor.id)) : undefined;
       let created: { id: string; branchName: string } | null = null;
       const ok = await run(async () => {
         created = await api.add(form.anchor, form.relation, fields, newBranch, parents?.branchId);
