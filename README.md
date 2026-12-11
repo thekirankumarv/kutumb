@@ -150,7 +150,7 @@ Your family data never lives on the website, only in Google Drive. That makes mo
 
 ## Support
 
-Kutumb is free. If it helps your family, you can [buy me a coffee](https://buymeacoffee.com/thekirankumarv). Made by [Kiran Kumar V](https://kirankumarv.vercel.app).
+Kutumb is free. If it helps your family remember, [buy me a coffee](https://buymeacoffee.com/thekirankumarv).
 
 ## License
 

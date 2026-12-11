@@ -1,0 +1,56 @@
+.page {
+  display: grid;
+  justify-items: center;
+  gap: 24px;
+  min-height: 100dvh;
+  padding: 32px var(--gutter-r) 56px var(--gutter-l);
+}
+
+.page > a {
+  text-decoration: none;
+}
+
+.doc {
+  width: min(760px, 100%);
+  padding: 32px;
+  line-height: 1.65;
+}
+
+.doc h1 {
+  margin: 0;
+  font: 800 34px var(--display);
+  letter-spacing: -0.02em;
+}
+
+.doc h2 {
+  margin: 28px 0 8px;
+  font: 700 19px var(--display);
+}
+
+.doc p,
+.doc li {
+  color: var(--muted);
+}
+
+.doc b {
+  color: var(--ink);
+}
+
+.doc code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--band);
+  font-family: var(--mono);
+  font-size: 0.9em;
+}
+
+.updated {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+
+@media (max-width: 560px) {
+  .doc {
+    padding: 22px;
+  }
+}

@@ -6,6 +6,7 @@ import { BLANK_FIELDS, familyName, newId, noted } from "@/lib/model/mutations";
 import type { BranchDoc, Gender } from "@/lib/model/types";
 import { GoogleSession, googleConfig, isGoogleConfigured, pickSharedFiles } from "@/lib/repo/drive/google";
 import { DriveRepository } from "@/lib/repo/drive/repository";
+import { COFFEE } from "@/lib/site";
 import { Logo } from "../Logo";
 import styles from "./DriveApp.module.css";
 import { ToastProvider, useToast } from "./Toasts";
@@ -178,6 +179,9 @@ function AccountMenu({ onAddShared, onBackup, onSignOut }: { onAddShared(): void
           <button role="menuitem" onClick={onBackup}>
             Download backup
           </button>
+          <a role="menuitem" href={COFFEE} target="_blank" rel="noopener noreferrer">
+            Buy me a coffee
+          </a>
           <button role="menuitem" onClick={onSignOut}>
             Sign out
           </button>

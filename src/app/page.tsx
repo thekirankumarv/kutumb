@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { Support } from "@/components/Support";
-import { AUTHOR, REPO } from "@/lib/site";
+import { COFFEE, REPO } from "@/lib/site";
 import styles from "./page.module.css";
 
 const NODES = [
@@ -141,17 +141,18 @@ export default function Home() {
       </div>
 
       <footer className={styles.footer}>
-        <Logo label={false} />
-        <span>
-          Made by{" "}
-          <a href={AUTHOR.site} target="_blank" rel="noreferrer">
-            {AUTHOR.name}
-          </a>{" "}
-          · open source under the MIT licence
+        <span className={styles.mark}>
+          <Logo label={false} /> Kutumb · MIT License · Kiran Kumar V
         </span>
-        <a href={REPO} target="_blank" rel="noreferrer">
-          Source on GitHub
-        </a>
+        <span className={styles.links}>
+          <a href={REPO} target="_blank" rel="noopener noreferrer">
+            Source
+          </a>
+          <Link href="/privacy">Privacy</Link>
+          <a href={COFFEE} target="_blank" rel="noopener noreferrer">
+            Buy me a coffee
+          </a>
+        </span>
       </footer>
     </div>
   );

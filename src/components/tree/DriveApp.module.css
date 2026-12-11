@@ -97,8 +97,10 @@
   padding: 6px;
 }
 
-.menu button {
+.menu button,
+.menu a {
   padding: 9px 10px;
+  text-decoration: none;
   border: 0;
   border-radius: 8px;
   background: none;
@@ -106,7 +108,8 @@
   cursor: pointer;
 }
 
-.menu button:hover {
+.menu button:hover,
+.menu a:hover {
   background: var(--band);
 }
 
