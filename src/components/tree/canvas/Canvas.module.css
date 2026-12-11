@@ -188,9 +188,15 @@
   fill: var(--muted);
 }
 
+.gone .ring {
+  stroke-dasharray: 0.5 7;
+  stroke-linecap: round;
+}
+
 .gone .face,
 .gone image {
-  filter: grayscale(1) brightness(0.9);
+  filter: grayscale(0.85) brightness(0.92);
+  opacity: 0.85;
 }
 
 .initials {

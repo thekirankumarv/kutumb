@@ -24,3 +24,5 @@ export const formatDate = (iso: string, style: "long" | "month" = "long") =>
     : "";
 
 export const year = (iso: string) => iso.slice(0, 4);
+
+export const isDeceased = (p: { deceased?: boolean; dod: string }) => Boolean(p.deceased || p.dod);

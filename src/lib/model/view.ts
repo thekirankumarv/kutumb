@@ -28,6 +28,7 @@ export interface TreeView {
 const EMPTY_FIELDS = {
   dob: "",
   dod: "",
+  deceased: false,
   birthPlace: "",
   city: "",
   country: "",

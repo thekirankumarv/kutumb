@@ -211,6 +211,13 @@
   padding-block: 56px 72px;
 }
 
+.supportWrap {
+  max-width: 1160px;
+  margin: 0 auto 56px;
+  padding-left: var(--gutter-l);
+  padding-right: var(--gutter-r);
+}
+
 .footer {
   display: flex;
   flex-wrap: wrap;
@@ -222,7 +229,7 @@
   font-size: 13px;
 }
 
-.footer a {
+.footer > a {
   margin-left: auto;
   font-weight: 600;
 }
@@ -247,7 +254,7 @@
     grid-template-columns: 1fr;
   }
 
-  .footer a {
+  .footer > a {
     margin-left: 0;
   }
 }

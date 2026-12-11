@@ -1,5 +1,6 @@
 "use client";
 
+import { isDeceased } from "@/lib/model/dates";
 import type { ViewPerson } from "@/lib/model/view";
 import styles from "./Avatar.module.css";
 import { useTree } from "./context";
@@ -18,7 +19,7 @@ export function Avatar({ person, size = "lg" }: { person: ViewPerson; size?: Siz
           .slice(0, 2)
           .join("")
           .toUpperCase();
-  const className = [styles.avatar, styles[size], colorOf(person.id), person.dod ? styles.gone : "", limited ? styles.limited : ""].join(" ");
+  const className = [styles.avatar, styles[size], colorOf(person.id), isDeceased(person) ? styles.gone : "", limited ? styles.limited : ""].join(" ");
   return (
     <span className={className} aria-hidden="true">
       {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageOn, nextBirthday, year } from "./dates";
+import { ageOn, isDeceased, nextBirthday, year } from "./dates";
 
 describe("dates", () => {
   it("counts age only after the birthday has passed", () => {
@@ -16,5 +16,14 @@ describe("dates", () => {
 
   it("extracts the year", () => {
     expect(year("1951-01-15")).toBe("1951");
+  });
+});
+
+describe("isDeceased", () => {
+  it("treats a passing date or the flag as passed away", () => {
+    expect(isDeceased({ dod: "2019-06-30" })).toBe(true);
+    expect(isDeceased({ dod: "", deceased: true })).toBe(true);
+    expect(isDeceased({ dod: "", deceased: false })).toBe(false);
+    expect(isDeceased({ dod: "" })).toBe(false);
   });
 });

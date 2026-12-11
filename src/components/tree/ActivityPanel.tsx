@@ -184,19 +184,19 @@ function Diff({ s }: { s: Extract<Suggestion, { type: "edit" }> }) {
   const person = view.people.get(s.personId);
   return (
     <div className={styles.diff}>
-      {(Object.entries(s.changes) as [keyof PersonFields, string][]).map(([key, value]) => (
+      {(Object.entries(s.changes) as [keyof PersonFields, string | boolean][]).map(([key, value]) => (
         <span key={key}>
           <b>{FIELD_LABELS[key]}:</b>{" "}
           {key === "photo" ? (
             <ins>new photo</ins>
           ) : (
             <>
-              {person?.[key] ? (
+              {person?.[key] && typeof person[key] === "string" ? (
                 <>
                   <s>{person[key]}</s> →{" "}
                 </>
               ) : null}
-              <ins>{value || "(removed)"}</ins>
+              <ins>{typeof value === "boolean" ? (value ? "Yes" : "No") : value || "(removed)"}</ins>
             </>
           )}
         </span>

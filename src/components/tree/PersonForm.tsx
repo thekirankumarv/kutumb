@@ -33,8 +33,8 @@ export function PersonForm({ form, busy, onSubmit, onClose }: Props) {
   const isPet = form.mode === "add" ? form.relation === "pet" : source!.kind === "pet";
   const [fields, setFields] = useState<PersonFields>(() => {
     if (source) {
-      const { name, gender, dob, dod, birthPlace, city, country, work, notes, photo } = source;
-      return { name, gender, dob, dod, birthPlace, city, country, work, notes, photo };
+      const { name, gender, dob, dod, deceased, birthPlace, city, country, work, notes, photo } = source;
+      return { name, gender, dob, dod, deceased: Boolean(deceased || dod), birthPlace, city, country, work, notes, photo };
     }
     const anchor = (form as Extract<FormMode, { mode: "add" }>).anchor;
     return { ...BLANK_FIELDS, gender: isPet ? "o" : "m", city: anchor.city, country: anchor.country };
@@ -107,10 +107,20 @@ export function PersonForm({ form, busy, onSubmit, onClose }: Props) {
             Date of birth
             <input type="date" value={fields.dob} onChange={(e) => set("dob", e.target.value)} />
           </label>
-          <label className="field">
-            Date of passing
-            <input type="date" value={fields.dod} onChange={(e) => set("dod", e.target.value)} />
+          <label className={`${styles.full} ${styles.passed}`}>
+            <input
+              type="checkbox"
+              checked={fields.deceased}
+              onChange={(e) => setFields((f) => ({ ...f, deceased: e.target.checked, dod: e.target.checked ? f.dod : "" }))}
+            />
+            {isPet ? "Passed away" : "Passed away · shown with a dotted circle and “In loving memory”"}
           </label>
+          {fields.deceased && (
+            <label className="field">
+              Date of passing <span className={styles.optional}>(if known)</span>
+              <input type="date" value={fields.dod} onChange={(e) => set("dod", e.target.value)} />
+            </label>
+          )}
           <label className="field">
             Born in
             <input value={fields.birthPlace} onChange={(e) => set("birthPlace", e.target.value)} placeholder="City" />

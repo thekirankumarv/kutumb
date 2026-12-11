@@ -20,6 +20,7 @@ const person = ([id, name, gender, dob, birthPlace, city, country, work, notes =
   kind,
   dob,
   dod,
+  deceased: Boolean(dod),
   birthPlace,
   city,
   country,

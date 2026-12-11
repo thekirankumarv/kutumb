@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
+import { Support } from "@/components/Support";
+import { AUTHOR, REPO } from "@/lib/site";
 import styles from "./page.module.css";
 
 const NODES = [
@@ -40,7 +42,7 @@ export default function Home() {
       <header className={styles.nav}>
         <Logo />
         <nav>
-          <a href="https://github.com/thekirankumarv/kutumb" target="_blank" rel="noreferrer">
+          <a href={REPO} target="_blank" rel="noreferrer">
             GitHub
           </a>
           <Link className="btn" href="/tree">
@@ -134,10 +136,20 @@ export default function Home() {
         </Link>
       </section>
 
+      <div className={styles.supportWrap}>
+        <Support />
+      </div>
+
       <footer className={styles.footer}>
         <Logo label={false} />
-        <span>Kutumb is open source under the MIT licence.</span>
-        <a href="https://github.com/thekirankumarv/kutumb" target="_blank" rel="noreferrer">
+        <span>
+          Made by{" "}
+          <a href={AUTHOR.site} target="_blank" rel="noreferrer">
+            {AUTHOR.name}
+          </a>{" "}
+          · open source under the MIT licence
+        </span>
+        <a href={REPO} target="_blank" rel="noreferrer">
           Source on GitHub
         </a>
       </footer>

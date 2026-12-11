@@ -1,5 +1,6 @@
 "use client";
 
+import { isDeceased } from "@/lib/model/dates";
 import { Avatar } from "./Avatar";
 import { firstNameOf, useTree } from "./context";
 import styles from "./SideViews.module.css";
@@ -19,7 +20,7 @@ const CODES: Record<string, string> = {
 
 export function PlacesView({ onGo }: { onGo(id: string): void }) {
   const { view, colorOf } = useTree();
-  const living = [...view.people.values()].filter((p) => p.access === "full" && !p.dod);
+  const living = [...view.people.values()].filter((p) => p.access === "full" && !isDeceased(p));
   const byCountry = new Map<string, Map<string, typeof living>>();
   for (const p of living) {
     const country = p.country || "Somewhere";

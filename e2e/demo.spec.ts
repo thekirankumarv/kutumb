@@ -94,6 +94,17 @@ test.describe("demo tree", () => {
     await expect(page.locator("[data-id]").filter({ hasText: "Rohan" })).toHaveCount(1);
   });
 
+  test("marks someone as passed away with the date unknown", async ({ page }) => {
+    const card = await openPerson(page, "Kamla Sharma");
+    await card.getByRole("button", { name: "Edit details" }).click();
+    const form = page.getByRole("dialog", { name: /Edit Kamla/ });
+    await form.getByLabel(/Passed away/).check();
+    await form.getByRole("button", { name: "Save changes" }).click();
+    await expect(card.getByText("In loving memory").first()).toBeVisible();
+    await expect(card).toContainText("Date not known");
+    await expect(page.locator("[data-id=kamla]")).toContainText("In memory");
+  });
+
   test("blocks removing someone who still has children", async ({ page }) => {
     const card = await openPerson(page, "Rajesh Sharma");
     await card.getByRole("button", { name: "Move to trash" }).click();

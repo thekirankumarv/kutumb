@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ageOn, formatDate, year } from "@/lib/model/dates";
+import { ageOn, formatDate, isDeceased, year } from "@/lib/model/dates";
 import type { Relation } from "@/lib/model/types";
 import { familyOf, type ViewPerson } from "@/lib/model/view";
 import { Avatar } from "./Avatar";
@@ -70,6 +70,7 @@ export function ProfileCard({ person, open, isBranchTop, splitSize, accessReques
           <div>
             <h2>{person.name}</h2>
             <div className={styles.meta}>{limited ? "Private branch" : lifeLine(person)}</div>
+            {!limited && isDeceased(person) && <span className={styles.memory}>In loving memory</span>}
           </div>
         </div>
         <RelationBubble person={person} />
@@ -183,10 +184,11 @@ export function ProfileCard({ person, open, isBranchTop, splitSize, accessReques
 }
 
 function lifeLine(p: ViewPerson) {
-  if (!p.dob) return "Birth date unknown";
-  const age = ageOn(p.dob, p.dod || new Date());
+  if (!p.dob) return isDeceased(p) ? "In loving memory" : "Birth date unknown";
   const unit = p.kind === "pet" ? "years old" : "yrs";
-  return p.dod ? `${year(p.dob)} – ${year(p.dod)} · ${age} ${unit}` : `b. ${formatDate(p.dob)} · ${age} ${unit}`;
+  if (p.dod) return `${year(p.dob)} – ${year(p.dod)} · ${ageOn(p.dob, p.dod)} ${unit}`;
+  if (isDeceased(p)) return `b. ${formatDate(p.dob)} · in loving memory`;
+  return `b. ${formatDate(p.dob)} · ${ageOn(p.dob, new Date())} ${unit}`;
 }
 
 function RelationBubble({ person }: { person: ViewPerson }) {
@@ -235,6 +237,15 @@ function FullDetails({ person, canEdit, onAction }: { person: ViewPerson; canEdi
   return (
     <>
       <dl className={styles.facts}>
+        {isDeceased(person) && (
+          <>
+            <dt>Passed away</dt>
+            <dd>
+              {person.dod ? formatDate(person.dod) : "Date not known"}
+              {person.dod && person.dob ? ` · aged ${ageOn(person.dob, person.dod)}` : ""}
+            </dd>
+          </>
+        )}
         {person.birthPlace && (
           <>
             <dt>Born in</dt>
@@ -243,7 +254,7 @@ function FullDetails({ person, canEdit, onAction }: { person: ViewPerson; canEdi
         )}
         {place && (
           <>
-            <dt>{person.dod ? "Lived in" : "Lives in"}</dt>
+            <dt>{isDeceased(person) ? "Lived in" : "Lives in"}</dt>
             <dd>{place}</dd>
           </>
         )}
@@ -253,7 +264,7 @@ function FullDetails({ person, canEdit, onAction }: { person: ViewPerson; canEdi
             <dd>{person.work}</dd>
           </>
         )}
-        {!canEdit && !isPet && !person.dod && (
+        {!canEdit && !isPet && !isDeceased(person) && (
           <>
             <dt>Contact</dt>
             <dd className={styles.locked}>Hidden from viewers</dd>

@@ -71,6 +71,24 @@
   accent-color: var(--core);
 }
 
+.passed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.passed input {
+  margin: 0;
+  accent-color: var(--core);
+}
+
+.optional {
+  font-weight: 500;
+}
+
 .error {
   margin: 12px 0 0;
   color: var(--mat);

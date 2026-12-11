@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { nextBirthday } from "@/lib/model/dates";
+import { isDeceased, nextBirthday } from "@/lib/model/dates";
 import { branchHighlight } from "@/lib/model/view";
 import { Avatar } from "./Avatar";
 import type { Highlight } from "./canvas/Canvas";
@@ -20,7 +20,7 @@ export function Dock({ today, onGo, onHighlight }: Props) {
   const upcoming = useMemo(
     () =>
       [...view.people.values()]
-        .filter((p) => p.access === "full" && p.dob && !p.dod)
+        .filter((p) => p.access === "full" && p.dob && !isDeceased(p))
         .map((p) => ({ p, ...nextBirthday(p.dob, today) }))
         .sort((a, b) => a.days - b.days)
         .slice(0, 4),

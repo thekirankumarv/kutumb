@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { shrinkImage } from "@/lib/image";
 import { describe, findPath, pathLinks, relationsFrom, sideOf, type Terms } from "@/lib/model/kinship";
-import { rootsOf, subtreeOf } from "@/lib/model/mutations";
+import { BLANK_FIELDS, rootsOf, subtreeOf } from "@/lib/model/mutations";
 import type { PersonFields, Relation } from "@/lib/model/types";
 import type { TreeView, ViewPerson } from "@/lib/model/view";
 import type { Repository } from "@/lib/repo/types";
@@ -315,7 +315,7 @@ function Loaded({ repo, accounts, onAccount, accountSlot, api, view }: Props & {
     }
     const person = form.person;
     const changes = Object.fromEntries(
-      (Object.keys(fields) as (keyof PersonFields)[]).filter((k) => (person[k] ?? "") !== fields[k]).map((k) => [k, fields[k]]),
+      (Object.keys(fields) as (keyof PersonFields)[]).filter((k) => (person[k] ?? BLANK_FIELDS[k]) !== fields[k]).map((k) => [k, fields[k]]),
     ) as Partial<PersonFields>;
     if (!Object.keys(changes).length) {
       setForm(null);

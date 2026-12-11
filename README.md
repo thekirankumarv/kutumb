@@ -147,6 +147,10 @@ Your family data never lives on the website, only in Google Drive. That makes mo
 - Which person is “you” is saved in your Drive’s hidden app data folder.
 - Contact details of living people are hidden from viewers.
 
+## Support
+
+Kutumb is free. If it helps your family, you can [buy me a coffee](https://buymeacoffee.com/thekirankumarv). Made by [Kiran Kumar V](https://kirankumarv.vercel.app).
+
 ## License
 
 [MIT](LICENSE)

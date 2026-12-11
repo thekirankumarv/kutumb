@@ -12,6 +12,7 @@ export const BLANK_FIELDS: PersonFields = {
   gender: "o",
   dob: "",
   dod: "",
+  deceased: false,
   birthPlace: "",
   city: "",
   country: "",

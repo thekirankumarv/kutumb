@@ -1,7 +1,7 @@
 "use client";
 
 import { memo } from "react";
-import { year } from "@/lib/model/dates";
+import { isDeceased, year } from "@/lib/model/dates";
 import type { ViewPerson } from "@/lib/model/view";
 import styles from "./Canvas.module.css";
 
@@ -34,7 +34,7 @@ function PersonNodeBase({ person, x, y, label, ariaLabel, color, isMe, selected,
   const classes = [
     styles.node,
     color,
-    person.dod ? styles.gone : "",
+    isDeceased(person) ? styles.gone : "",
     person.kind === "pet" ? styles.pet : "",
     limited ? styles.limited : "",
     isMe ? styles.me : "",
@@ -76,9 +76,9 @@ function PersonNodeBase({ person, x, y, label, ariaLabel, color, isMe, selected,
             {label}
           </text>
         )}
-        {person.dod && !limited && (
+        {isDeceased(person) && !limited && (
           <text className={styles.years} textAnchor="middle" y={91}>
-            {year(person.dob)}–{year(person.dod)}
+            {person.dob && person.dod ? `${year(person.dob)}–${year(person.dod)}` : "In memory"}
           </text>
         )}
       </g>

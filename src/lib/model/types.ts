@@ -9,6 +9,7 @@ export interface PersonFields {
   gender: Gender;
   dob: string;
   dod: string;
+  deceased: boolean;
   birthPlace: string;
   city: string;
   country: string;
@@ -22,6 +23,7 @@ export const FIELD_LABELS: Record<keyof PersonFields, string> = {
   gender: "Gender",
   dob: "Date of birth",
   dod: "Date of passing",
+  deceased: "Passed away",
   birthPlace: "Born in",
   city: "Lives in",
   country: "Country",
