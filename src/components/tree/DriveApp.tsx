@@ -121,7 +121,23 @@ function SignedInGate({ openId }: { openId?: string }) {
     );
   }
 
-  const accountMenu = <AccountMenu onAddShared={() => openShared()} onSignOut={signOut} />;
+  const backup = async () => {
+    try {
+      const data = await repo.load();
+      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), branches: data.branches.map((b) => b.doc) }, null, 2)], {
+        type: "application/json",
+      });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = `kutumb-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      URL.revokeObjectURL(link.href);
+    } catch (e) {
+      notify(errorMessage(e));
+    }
+  };
+
+  const accountMenu = <AccountMenu onAddShared={() => openShared()} onBackup={backup} onSignOut={signOut} />;
 
   return (
     <Workspace
@@ -147,7 +163,7 @@ function Gate({ title, children }: { title: string; children: React.ReactNode })
   );
 }
 
-function AccountMenu({ onAddShared, onSignOut }: { onAddShared(): void; onSignOut(): void }) {
+function AccountMenu({ onAddShared, onBackup, onSignOut }: { onAddShared(): void; onBackup(): void; onSignOut(): void }) {
   const [open, setOpen] = useState(false);
   return (
     <div className={styles.account}>
@@ -157,7 +173,10 @@ function AccountMenu({ onAddShared, onSignOut }: { onAddShared(): void; onSignOu
       {open && (
         <div className={`${styles.menu} comic`} role="menu" onClick={() => setOpen(false)}>
           <button role="menuitem" onClick={onAddShared}>
-            Open a branch shared with you
+            Open or re-link a branch file
+          </button>
+          <button role="menuitem" onClick={onBackup}>
+            Download backup
           </button>
           <button role="menuitem" onClick={onSignOut}>
             Sign out

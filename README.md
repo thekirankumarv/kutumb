@@ -8,7 +8,7 @@
 
 Tap anyone to see who they are to you, in Hindi or English. Each family branch belongs to the relative who keeps it, so nobody can change a branch they don’t own.
 
-[Live site](https://kutumb.vercel.app) · [Try the demo](https://kutumb.vercel.app/demo) · [Walkthrough video](docs/walkthrough.mp4)
+[Live site](https://kutumb-family.vercel.app) · [Try the demo](https://kutumb-family.vercel.app/demo) · [Walkthrough video](docs/walkthrough.mp4)
 
 <img src="docs/walkthrough.gif" alt="Kutumb walkthrough: opening a profile, finding a relation, switching relatives and adding a child" width="860" />
 
@@ -130,6 +130,15 @@ NEXT_PUBLIC_SITE_URL=https://your-domain
 | `npm run lint`         | ESLint                                         |
 | `npm run typecheck`    | TypeScript                                     |
 | `npm run format:check` | Prettier                                       |
+
+## Moving hosts and changing accounts
+
+Your family data never lives on the website, only in Google Drive. That makes moves safe.
+
+- **Moving to another host or domain.** Deploy the same code anywhere that runs Next.js. Add the new address to the OAuth client’s authorised JavaScript origins and set `NEXT_PUBLIC_SITE_URL`. Keep the **same Google Cloud project**: Drive links files and the saved “which one is you” to that project. If you ever must switch projects, everyone uses **Account → Open or re-link a branch file** once, and picks themselves again.
+- **A relative changes their Google account.** In **Share**, remove the old address and invite the new one. Their access moves with the invite.
+- **You change your own Google account.** Give the new account Editor access to each branch you own, then move ownership in Google Drive (Share → Transfer ownership). Sign in with the new account and re-link the files.
+- **Backups.** **Account → Download backup** saves every branch you can see as one JSON file. The branch files themselves are plain JSON in the `Kutumb` folder of the owner’s Drive, and Drive keeps their version history.
 
 ## Privacy
 

@@ -111,10 +111,12 @@ export async function pickSharedFiles(token: string, fileIds: string[] = []): Pr
   await new Promise<void>((resolve) => gapi.load("picker", resolve));
   return new Promise((resolve) => {
     const shared = new google.picker.DocsView(google.picker.ViewId.DOCS).setMimeTypes("application/json").setOwnedByMe(false);
+    const mine = new google.picker.DocsView(google.picker.ViewId.DOCS).setMimeTypes("application/json").setOwnedByMe(true);
     if (fileIds.length) shared.setFileIds(fileIds.join(","));
     const picker = new google.picker.PickerBuilder()
       .addView(shared)
-      .setTitle("Pick the family branches shared with you")
+      .addView(mine)
+      .setTitle("Pick your family branch files")
       .setOAuthToken(token)
       .setDeveloperKey(googleConfig.apiKey)
       .setAppId(googleConfig.appId)

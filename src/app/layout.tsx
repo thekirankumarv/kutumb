@@ -6,7 +6,7 @@ const display = Bricolage_Grotesque({ subsets: ["latin"], weight: ["500", "700",
 const body = DM_Sans({ subsets: ["latin"], weight: ["400", "500", "700"], variable: "--font-body" });
 const mono = JetBrains_Mono({ subsets: ["latin"], weight: ["500"], variable: "--font-mono" });
 
-const url = process.env.NEXT_PUBLIC_SITE_URL ?? "https://kutumb.vercel.app";
+const url = process.env.NEXT_PUBLIC_SITE_URL ?? "https://kutumb-family.vercel.app";
 
 export const metadata: Metadata = {
   metadataBase: new URL(url),
