@@ -137,7 +137,8 @@
     display: none;
   }
 
-  .bar :global(.tag) {
+  .bar :global(.tag),
+  .audience {
     display: none;
   }
 }

@@ -244,7 +244,6 @@
     right: calc(var(--gutter-r) + 56px);
     bottom: max(14px, env(safe-area-inset-bottom, 0px));
     width: auto;
-    justify-content: flex-end;
     overflow-y: auto;
   }
 }

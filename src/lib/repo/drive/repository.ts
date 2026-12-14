@@ -232,19 +232,18 @@ export class DriveRepository implements Repository {
   }
 
   async suggestions() {
-    const out: Suggestion[] = [];
-    for (const [id, file] of this.files) {
-      if (!file.capabilities?.canComment && !file.ownedByMe) continue;
-      const { comments } = await this.client.get<{ comments: DriveComment[] }>(`/files/${id}/comments`, {
-        fields: "comments(id,content,resolved,author(displayName,me),replies(action,content))",
-        pageSize: "100",
-      });
-      for (const c of comments) {
-        const s = parseSuggestion(c, id, this.accountId);
-        if (s && (s.status === "pending" || s.by === this.accountId)) out.push(s);
-      }
-    }
-    return out;
+    const files = [...this.files].filter(([, file]) => file.capabilities?.canComment || file.ownedByMe);
+    const lists = await Promise.all(
+      files.map(([id]) =>
+        this.client
+          .get<{ comments: DriveComment[] }>(`/files/${id}/comments`, {
+            fields: "comments(id,content,resolved,author(displayName,me),replies(action,content))",
+            pageSize: "100",
+          })
+          .then(({ comments }) => comments.map((c) => parseSuggestion(c, id, this.accountId))),
+      ),
+    );
+    return lists.flat().filter((s): s is Suggestion => !!s && (s.status === "pending" || s.by === this.accountId));
   }
 
   async suggest({ branchId, personId, changes }: SuggestInput) {

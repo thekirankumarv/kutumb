@@ -12,7 +12,6 @@ interface Props {
   saving: boolean;
   approvals: number;
   canShare: boolean;
-  /** relatives (other than you) with access to branches you own; null while unknown */
   audience?: number | null;
   onTab(tab: ViewTab): void;
   onSearch(): void;
@@ -64,11 +63,15 @@ export function Toolbar({ tab, demo, saving, approvals, canShare, audience, onTa
         Relation finder
       </button>
       {canShare && (
-        <button className="btn primary" onClick={onShare} title={audience != null ? `${audience} relatives can open the branches you own` : undefined}>
+        <button
+          className="btn primary"
+          onClick={onShare}
+          title={audience != null ? `${audience} ${audience === 1 ? "relative" : "relatives"} can open the branches you own` : undefined}
+        >
           Share
           {audience != null && (
             <span className={styles.audience} aria-hidden="true">
-              {audience} have access
+              {audience} {audience === 1 ? "has" : "have"} access
             </span>
           )}
         </button>

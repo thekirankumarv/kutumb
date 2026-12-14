@@ -40,7 +40,7 @@ export function useWorkspace(repo: Repository) {
       setError(null);
       const next = await repo.load();
       setData(next);
-      setSuggestions(await repo.suggestions());
+      repo.suggestions().then(setSuggestions, () => {});
     } catch (e) {
       setError(errorMessage(e));
     }
@@ -50,11 +50,10 @@ export function useWorkspace(repo: Repository) {
     let active = true;
     repo
       .load()
-      .then(async (next) => {
-        const pending = await repo.suggestions();
+      .then((next) => {
         if (!active) return;
         setData(next);
-        setSuggestions(pending);
+        return repo.suggestions().then((pending) => active && setSuggestions(pending));
       })
       .catch((e) => active && setError(errorMessage(e)));
     return () => {
