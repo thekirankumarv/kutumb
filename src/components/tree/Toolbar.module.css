@@ -147,3 +147,12 @@
     display: none;
   }
 }
+
+.audience {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.22);
+  font-size: 11.5px;
+  font-weight: 500;
+}

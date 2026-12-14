@@ -248,3 +248,24 @@
     transform: none;
   }
 }
+
+.reasons {
+  margin: 8px 0;
+  padding-left: 18px;
+}
+
+.reasons li + li {
+  margin-top: 4px;
+}
+
+.order {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+}
+
+.orderButtons {
+  display: flex;
+  gap: 6px;
+}

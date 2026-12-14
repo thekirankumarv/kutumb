@@ -47,6 +47,8 @@ export interface Union {
   children: string[];
   date?: string;
   place?: string;
+  /** children are in the order someone set by hand, not sorted by birth date */
+  ordered?: boolean;
 }
 
 export interface PersonRef {
@@ -82,6 +84,15 @@ export interface LogEntry {
   undone?: boolean;
 }
 
+export interface Invite {
+  id: string;
+  email: string;
+  role: Role | null;
+  at: number;
+  by: string;
+  error?: string;
+}
+
 export interface BranchDoc {
   version: 1;
   id: string;
@@ -92,6 +103,7 @@ export interface BranchDoc {
   refs: PersonRef[];
   links: BranchLink[];
   log: LogEntry[];
+  invites?: Invite[];
 }
 
 export interface Branch {

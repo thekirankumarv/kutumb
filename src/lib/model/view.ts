@@ -1,3 +1,4 @@
+import { year } from "./dates";
 import type { Branch, BranchLink, Person, Role, Union } from "./types";
 
 export type Access = "full" | "limited";
@@ -80,8 +81,17 @@ export function buildView(branches: Branch[]): TreeView {
       if (seen.has(u.id)) continue;
       seen.add(u.id);
       const partners = u.partners.filter((id) => people.has(id));
-      if (!partners.length) continue;
-      unions.push({ ...u, partners, children: u.children.filter((id) => people.has(id)), branchId: b.doc.id });
+      const children = u.children.filter((id) => people.has(id));
+      // siblings added before their parents share a union with no partners; keep it so they stay linked
+      if (!partners.length && children.length < 2) continue;
+      // the same couple can appear in two files (a private branch keeps its own copy); show them as one family
+      const key = partners.length ? [...partners].sort().join("+") : "";
+      const twin = key ? unions.find((x) => x.partners.length === partners.length && [...x.partners].sort().join("+") === key) : undefined;
+      if (twin) {
+        twin.children = [...new Set([...twin.children, ...children])];
+        continue;
+      }
+      unions.push({ ...u, partners, children, branchId: b.doc.id });
     }
   }
 
@@ -182,3 +192,13 @@ export function branchHighlight(view: TreeView, branchId: string) {
 export const partnerLinkId = (personId: string, unionId: string) => `p:${personId}:${unionId}`;
 export const childLinkId = (unionId: string, childId: string) => `c:${unionId}:${childId}`;
 export const petLinkId = (petId: string) => `pet:${petId}`;
+
+/** Birth order of a family's children: hand-picked if someone set it, otherwise by birth date (unknown dates last, in the order added). */
+export function childOrder(view: Pick<TreeView, "people">, union: Pick<Union, "children" | "ordered">): string[] {
+  if (union.ordered) return [...union.children];
+  const dob = (id: string) => {
+    const d = view.people.get(id)?.dob ?? "";
+    return year(d) ? d : "9999";
+  };
+  return [...union.children].sort((a, b) => dob(a).localeCompare(dob(b)));
+}

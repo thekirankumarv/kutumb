@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   addRelative,
   BLANK_FIELDS,
+  carveBranch,
+  hideSet,
   canUndo,
   cleanChanges,
   editPerson,
@@ -11,13 +13,16 @@ import {
   parentBranch,
   restorePerson,
   rootsOf,
+  setChildOrder,
   splitBranch,
+  trashBlockers,
   trashPerson,
   undo,
 } from "./mutations";
 import { sampleDocs } from "./sample";
 import type { BranchDoc } from "./types";
-import { buildView } from "./view";
+import { buildView, childOrder } from "./view";
+import { relationsFrom } from "./kinship";
 
 const sharma = () => sampleDocs().find((d) => d.id === "sharma")!;
 const fields = (name: string, gender: "m" | "f" = "f") => ({ ...BLANK_FIELDS, name, gender });
@@ -171,5 +176,73 @@ describe("cleanChanges", () => {
     const doc = editPerson(sharma(), "meena", { city: "Pune", ...({ trashed: true } as object) });
     expect(person(doc, "meena")).toMatchObject({ city: "Pune" });
     expect(person(doc, "meena")!.trashed).toBeUndefined();
+  });
+});
+
+describe("siblings added before parents", () => {
+  it("stay linked to each other in the view", () => {
+    const base = sharma();
+    const doc = addRelative(base, { anchorId: "priya", relation: "sibling", fields: fields("Divya Iyer"), id: "divya" });
+    const view = buildView([{ doc, role: "owner", ownerName: "Arjun" }]);
+    expect(relationsFrom(view, "arjun").get("divya")?.codes).toBe("WZ");
+  });
+});
+
+describe("trashBlockers", () => {
+  it("names the children, the partner left alone and the branch that joins here", () => {
+    expect(trashBlockers(sharma(), "rajesh")[0]).toMatch(/Kabir, Isha and Arjun are Rajesh’s children/);
+    expect(trashBlockers(sharma(), "suresh").join(" ")).toMatch(/Rohan is Suresh’s child/);
+    expect(trashBlockers(sharma(), "kabir")).toEqual([]);
+    const lone = addRelative(sharma(), { anchorId: "kabir", relation: "partner", fields: fields("Nisha"), id: "nisha" });
+    expect(trashBlockers(lone, "kabir").join(" ")).toMatch(/Nisha married into the family through Kabir/);
+    expect(() => trashPerson(lone, "kabir")).toThrow(/Nisha/);
+  });
+});
+
+describe("birth order", () => {
+  it("sorts by birth date until someone sets the order by hand", () => {
+    const doc = sharma();
+    const view = buildView([{ doc, role: "owner", ownerName: "Arjun" }]);
+    const u4 = doc.unions.find((u) => u.id === "u4")!;
+    const byAge = childOrder(view, u4);
+    const swapped = [byAge[1], byAge[0], ...byAge.slice(2)];
+    const next = setChildOrder(doc, "u4", swapped);
+    const union = next.unions.find((u) => u.id === "u4")!;
+    expect(union.ordered).toBe(true);
+    expect(childOrder(view, union)).toEqual(swapped);
+  });
+});
+
+describe("hiding people from others", () => {
+  it("moves a whole side out of the shared file and scrubs old details", () => {
+    const doc = addRelative(sharma(), { anchorId: "meena", relation: "child", fields: fields("Tara"), id: "tara" });
+    const logged_ = logged(sharma(), doc, "Arjun", "added Tara as Meena’s child");
+    const ids = hideSet(logged_, "meena", true, new Set(["arjun", "rajesh", "sunita"]));
+    expect([...ids].sort()).toEqual(["meena", "tara"]);
+    const { source, created } = carveBranch(logged_, ids, { id: "private", name: "Private · Meena", color: "b5" }, true);
+    expect(source.people.map((p) => p.id)).not.toContain("meena");
+    expect(created.people.map((p) => p.id).sort()).toEqual(["meena", "tara"]);
+    expect(source.refs.some((r) => r.id === "meena")).toBe(false);
+    expect(JSON.stringify(source)).not.toContain("Tara");
+    expect(JSON.stringify(source)).not.toContain("Meena");
+    const mine = buildView([
+      { doc: source, role: "owner", ownerName: "Arjun" },
+      { doc: created, role: "owner", ownerName: "Arjun" },
+    ]);
+    expect(mine.people.get("meena")?.access).toBe("full");
+    expect(relationsFrom(mine, "arjun").get("meena")?.codes).toBe("FZ");
+    expect(relationsFrom(mine, "arjun").has("tara")).toBe(true);
+  });
+
+  it("hiding only a lone parent keeps the children linked for everyone else", () => {
+    const doc = addRelative(sharma(), { anchorId: "meena", relation: "child", fields: fields("Tara"), id: "tara" });
+    const { source } = carveBranch(doc, hideSet(doc, "meena", false, new Set()), { id: "private", name: "Private · Meena", color: "b5" }, true);
+    const others = buildView([{ doc: source, role: "viewer", ownerName: "Arjun" }]);
+    expect(others.people.get("meena")).toMatchObject({ name: "Private", access: "limited" });
+    expect(relationsFrom(others, "arjun").get("tara")?.codes).toBe("FZD");
+  });
+
+  it("never walks through the people you keep", () => {
+    expect(hideSet(sharma(), "ramesh", true, new Set(["arjun", "rajesh", "sunita"])).has("arjun")).toBe(false);
   });
 });

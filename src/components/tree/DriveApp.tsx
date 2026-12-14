@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { BLANK_FIELDS, familyName, newId, noted } from "@/lib/model/mutations";
 import type { BranchDoc, Gender } from "@/lib/model/types";
-import { GoogleSession, googleConfig, isGoogleConfigured, pickSharedFiles } from "@/lib/repo/drive/google";
+import { GoogleSession, googleConfig, isGoogleConfigured, pickSharedFiles, rememberAccount, rememberedAccount } from "@/lib/repo/drive/google";
 import { DriveRepository } from "@/lib/repo/drive/repository";
 import { COFFEE } from "@/lib/site";
 import { Logo } from "../Logo";
@@ -42,12 +42,18 @@ function SignedInGate({ openId }: { openId?: string }) {
   const [pendingOpen, setPendingOpen] = useState(openId);
   const [generation, setGeneration] = useState(0);
   const [busy, setBusy] = useState(false);
-  const repo = useMemo(() => (signedIn ? new DriveRepository(session.getToken, appUrl()) : null), [session, signedIn]);
+  const repo = useMemo(() => {
+    if (!signedIn) return null;
+    const r = new DriveRepository(session.getToken, appUrl());
+    r.onAccount = rememberAccount;
+    return r;
+  }, [session, signedIn]);
+  const [known] = useState(rememberedAccount);
 
-  const signIn = async () => {
+  const signIn = async (another = false) => {
     setBusy(true);
     try {
-      await session.signIn();
+      await (known && !another ? session.signIn("", known.email) : session.signIn("select_account", null));
       setSignedIn(true);
     } catch (e) {
       notify(errorMessage(e));
@@ -93,14 +99,33 @@ function SignedInGate({ openId }: { openId?: string }) {
 
   if (!signedIn || !repo) {
     return (
-      <Gate title={pendingOpen ? "A family branch was shared with you" : "Your family tree, saved in your own Google Drive"}>
+      <Gate
+        title={
+          pendingOpen
+            ? "A family branch was shared with you"
+            : known
+              ? `Welcome back, ${known.name.split(" ")[0] || "again"}`
+              : "Your family tree, saved in your own Google Drive"
+        }
+      >
         <p>
           Kutumb keeps each family branch as a file in its owner’s Google Drive. It only sees files it creates or that you pick, and there’s no database or
           account to manage.
         </p>
-        <button className="btn primary lg" onClick={signIn} disabled={busy}>
-          Continue with Google
-        </button>
+        {known ? (
+          <>
+            <button className="btn primary lg" onClick={() => signIn()} disabled={busy}>
+              Continue as {known.name.split(" ")[0] || known.email}
+            </button>
+            <button className={styles.alt} onClick={() => signIn(true)} disabled={busy}>
+              Use a different Google account
+            </button>
+          </>
+        ) : (
+          <button className="btn primary lg" onClick={() => signIn()} disabled={busy}>
+            Continue with Google
+          </button>
+        )}
         <Link className={styles.alt} href="/demo">
           Or explore the demo family first
         </Link>
@@ -164,8 +189,44 @@ function Gate({ title, children }: { title: string; children: React.ReactNode })
   );
 }
 
+interface InstallPrompt extends Event {
+  prompt(): Promise<void>;
+}
+
+// Chrome and Edge offer this event when the site can be installed as an app; Safari uses Share → Add to Home Screen instead.
+// It often fires before the menu mounts, so catch it as soon as this module loads.
+let deferredInstall: InstallPrompt | null = null;
+if (typeof window !== "undefined") {
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstall = e as InstallPrompt;
+  });
+}
+
+function useInstallPrompt() {
+  const [prompt, setPrompt] = useState<InstallPrompt | null>(() => deferredInstall);
+  useEffect(() => {
+    const onPrompt = (e: Event) => {
+      e.preventDefault();
+      setPrompt(e as InstallPrompt);
+    };
+    const onInstalled = () => {
+      deferredInstall = null;
+      setPrompt(null);
+    };
+    window.addEventListener("beforeinstallprompt", onPrompt);
+    window.addEventListener("appinstalled", onInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onPrompt);
+      window.removeEventListener("appinstalled", onInstalled);
+    };
+  }, []);
+  return prompt;
+}
+
 function AccountMenu({ onAddShared, onBackup, onSignOut }: { onAddShared(): void; onBackup(): void; onSignOut(): void }) {
   const [open, setOpen] = useState(false);
+  const install = useInstallPrompt();
   return (
     <div className={styles.account}>
       <button className="btn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -173,6 +234,11 @@ function AccountMenu({ onAddShared, onBackup, onSignOut }: { onAddShared(): void
       </button>
       {open && (
         <div className={`${styles.menu} comic`} role="menu" onClick={() => setOpen(false)}>
+          {install && (
+            <button role="menuitem" onClick={() => install.prompt()}>
+              Install Kutumb as an app
+            </button>
+          )}
           <button role="menuitem" onClick={onAddShared}>
             Open or re-link a branch file
           </button>

@@ -12,6 +12,8 @@ interface Props {
   saving: boolean;
   approvals: number;
   canShare: boolean;
+  /** relatives (other than you) with access to branches you own; null while unknown */
+  audience?: number | null;
   onTab(tab: ViewTab): void;
   onSearch(): void;
   onActivity(): void;
@@ -26,7 +28,7 @@ const TABS: [ViewTab, string][] = [
   ["timeline", "Timeline"],
 ];
 
-export function Toolbar({ tab, demo, saving, approvals, canShare, onTab, onSearch, onActivity, onFinder, onShare, account }: Props) {
+export function Toolbar({ tab, demo, saving, approvals, canShare, audience, onTab, onSearch, onActivity, onFinder, onShare, account }: Props) {
   return (
     <header className={styles.bar}>
       <Link href="/" className={styles.brand} aria-label="Kutumb home">
@@ -62,8 +64,13 @@ export function Toolbar({ tab, demo, saving, approvals, canShare, onTab, onSearc
         Relation finder
       </button>
       {canShare && (
-        <button className="btn primary" onClick={onShare}>
+        <button className="btn primary" onClick={onShare} title={audience != null ? `${audience} relatives can open the branches you own` : undefined}>
           Share
+          {audience != null && (
+            <span className={styles.audience} aria-hidden="true">
+              {audience} have access
+            </span>
+          )}
         </button>
       )}
       {account}

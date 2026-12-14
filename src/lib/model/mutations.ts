@@ -1,5 +1,5 @@
 import { DOB_PATTERN } from "./dates";
-import type { BranchColor, BranchDoc, BranchLink, Person, PersonFields, PersonRef, Relation, Snapshot, Union } from "./types";
+import type { BranchColor, BranchDoc, BranchLink, LogEntry, Person, PersonFields, PersonRef, Relation, Snapshot, Union } from "./types";
 
 export const newId = () => crypto.randomUUID().replace(/-/g, "").slice(0, 16);
 
@@ -173,10 +173,64 @@ export function dependentsOf(doc: BranchDoc, id: string): string[] {
   return [...children, ...pets].filter(alive);
 }
 
+const firstWord = (name: string) => name.trim().split(/\s+/)[0] || name;
+const listNames = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
+
+/** Reasons removing this person would leave someone else unlinked. Empty means it's safe. */
+export function trashBlockers(doc: BranchDoc, id: string): string[] {
+  const person = doc.people.find((p) => p.id === id);
+  if (!person) return [];
+  const live = (pid: string) => doc.people.some((p) => p.id === pid && !p.trashed);
+  const nameOf = (pid: string) => firstWord(doc.people.find((p) => p.id === pid)?.name ?? doc.refs.find((r) => r.id === pid)?.name ?? "someone");
+  const first = firstWord(person.name);
+  const out: string[] = [];
+
+  const children = [...new Set(doc.unions.filter((u) => u.partners.includes(id)).flatMap((u) => u.children))].filter(live);
+  if (children.length)
+    out.push(`${listNames(children.map(nameOf))} ${children.length === 1 ? "is" : "are"} ${first}’s ${children.length === 1 ? "child" : "children"}.`);
+  const pets = doc.people.filter((p) => p.ownerId === id && !p.trashed);
+  if (pets.length)
+    out.push(`${listNames(pets.map((p) => firstWord(p.name)))} ${pets.length === 1 ? "is" : "are"} ${first}’s ${pets.length === 1 ? "pet" : "pets"}.`);
+
+  const connectedElsewhere = (pid: string, except: string) =>
+    doc.unions.some(
+      (u) =>
+        u.id !== except &&
+        (u.partners.includes(pid) || u.children.includes(pid)) &&
+        [...u.partners, ...u.children].some((o) => o !== pid && o !== id && live(o)),
+    ) ||
+    doc.people.some((p) => p.ownerId === pid && !p.trashed) ||
+    doc.links.some((l) => l.personId === pid);
+  for (const u of doc.unions) {
+    if (u.partners.includes(id)) {
+      for (const p of u.partners)
+        if (p !== id && live(p) && !connectedElsewhere(p, u.id))
+          out.push(`${nameOf(p)} married into the family through ${first} and would be left on their own.`);
+    }
+    if (u.children.includes(id) && !u.partners.some(live)) {
+      const sibs = u.children.filter((c) => c !== id && live(c) && !connectedElsewhere(c, u.id));
+      if (sibs.length && u.children.filter((c) => c !== id && live(c)).length === 1)
+        out.push(`${nameOf(sibs[0])} is linked only as ${first}’s sibling. Add their parent first.`);
+    }
+  }
+  for (const l of doc.links.filter((l) => l.personId === id)) out.push(`${first} is where the ${l.branchName} branch joins this tree.`);
+  return out;
+}
+
 export function trashPerson(doc: BranchDoc, id: string): BranchDoc {
   const person = getPerson(doc, id);
-  if (dependentsOf(doc, id).length) throw new MutationError(`Move ${person.name.split(" ")[0]}’s children and pets first, so no one is left unlinked.`);
+  const blockers = trashBlockers(doc, id);
+  if (blockers.length)
+    throw new MutationError(`${firstWord(person.name)} can’t go to trash yet. ${blockers.join(" ")} Move or remove them first, so no one is left unlinked.`);
   return replacePerson(doc, { ...person, trashed: true });
+}
+
+/** Saves a hand-picked birth order for one family's children. Children not in `order` keep their place at the end. */
+export function setChildOrder(doc: BranchDoc, unionId: string, order: string[]): BranchDoc {
+  const union = doc.unions.find((u) => u.id === unionId);
+  if (!union) throw new MutationError("That family isn’t part of this branch.");
+  const kept = order.filter((id) => union.children.includes(id));
+  return replaceUnion(doc, { ...union, children: [...kept, ...union.children.filter((id) => !kept.includes(id))], ordered: true });
 }
 
 export function restorePerson(doc: BranchDoc, id: string): BranchDoc {
@@ -242,45 +296,113 @@ export function rootsOf(doc: BranchDoc): string[] {
     .map((p) => p.id);
 }
 
-export function splitBranch(
+/** Moves `moved` people (and families made only of them) out of `source` into a new branch doc. */
+export function carveBranch(
   source: BranchDoc,
-  rootId: string,
+  moved: Set<string>,
   branch: { id: string; name: string; color: BranchColor },
+  redact = false,
 ): { source: BranchDoc; created: BranchDoc } {
-  const moved = subtreeOf(source, rootId);
   if (!moved.size) throw new MutationError("That person isn’t part of this branch.");
+  const inSource = (id: string) => source.people.some((x) => x.id === id);
+  // a family moves only when all its parents and children here move too; otherwise it stays, so nobody left behind loses their parents
   const movedUnions = source.unions.filter(
-    (u) => u.partners.every((p) => moved.has(p) || !source.people.some((x) => x.id === p)) && u.partners.some((p) => moved.has(p)),
+    (u) =>
+      u.partners.some((p) => moved.has(p)) && u.partners.every((p) => moved.has(p) || !inSource(p)) && u.children.every((c) => moved.has(c) || !inSource(c)),
   );
-  const keptUnions = source.unions.filter((u) => !movedUnions.includes(u));
+  let keptUnions = source.unions.filter((u) => !movedUnions.includes(u));
+  // when hiding, a hidden child of a family that stays leaves no trace there: the private file gets its own copy of that family instead
+  const copiedUnions: Union[] = [];
+  if (redact) {
+    const needed = (id: string) => keptUnions.some((u) => u.partners.includes(id));
+    keptUnions = keptUnions.map((u) => {
+      const gone = u.children.filter((c) => moved.has(c) && !needed(c));
+      if (!gone.length) return u;
+      copiedUnions.push({ id: `${u.id}-${branch.id}`.slice(0, 40), partners: u.partners, children: gone });
+      return { ...u, children: u.children.filter((c) => !gone.includes(c)) };
+    });
+  }
   const byId = new Map<string, Person | PersonRef>([...source.refs, ...source.people].map((e) => [e.id, e]));
   const refFor = (id: string, home: { id: string; name: string }) => {
     const e = byId.get(id)!;
     return "branchId" in e ? e : toRef(e, home.id, home.name);
   };
 
-  const createdMembers = new Set(movedUnions.flatMap((u) => [...u.partners, ...u.children]));
+  const createdUnions = [...movedUnions, ...copiedUnions];
+  const createdMembers = new Set(createdUnions.flatMap((u) => [...u.partners, ...u.children]));
   const created: BranchDoc = {
     ...emptyDoc(branch.id, branch.name, branch.color),
     people: source.people.filter((p) => moved.has(p.id)),
-    unions: movedUnions,
+    unions: createdUnions,
     refs: [...createdMembers].filter((id) => !moved.has(id) && byId.has(id)).map((id) => refFor(id, source)),
     links: source.links.filter((l) => moved.has(l.personId)),
   };
 
   const keptMembers = new Set(keptUnions.flatMap((u) => [...u.partners, ...u.children]));
+  const leftRefs = [...moved]
+    .filter((id) => keptMembers.has(id))
+    .map((id) => ({ ...refFor(id, branch), ...(redact ? { name: "Private", branchName: "Private" } : {}) }));
+  const movedNames = source.people.filter((p) => moved.has(p.id)).flatMap((p) => [p.name, p.shortName ?? ""].filter((n) => n.trim().length > 1));
   const remaining: BranchDoc = {
     ...source,
     people: source.people.filter((p) => !moved.has(p.id)),
     unions: keptUnions,
-    refs: [...source.refs.filter((r) => keptMembers.has(r.id)), ...[...moved].filter((id) => keptMembers.has(id)).map((id) => refFor(id, branch))],
+    refs: [...source.refs.filter((r) => keptMembers.has(r.id)), ...leftRefs],
     links: source.links.filter((l) => !moved.has(l.personId)),
+    // old undo snapshots still hold the moved people's details, so drop them from the shared file
+    log: redact ? source.log.map((e) => scrubEntry(e, moved, new Set(movedUnions.map((u) => u.id)), movedNames)) : source.log,
   };
+  return { source: remaining, created };
+}
 
+function scrubEntry(entry: LogEntry, people: Set<string>, unions: Set<string>, names: string[]): LogEntry {
+  const snap = entry.before;
+  const touched =
+    Object.keys(snap.people).some((id) => people.has(id)) || Object.keys(snap.unions).some((id) => unions.has(id)) || names.some((n) => entry.text.includes(n));
+  if (!touched) return entry;
+  // emptied snapshot also means this entry can no longer be undone, which would half-restore private people
+  return { ...entry, text: "made a change that is now private", before: { people: {}, unions: {}, refs: {}, links: {} } };
+}
+
+export function splitBranch(
+  source: BranchDoc,
+  rootId: string,
+  branch: { id: string; name: string; color: BranchColor },
+): { source: BranchDoc; created: BranchDoc } {
+  const carved = carveBranch(source, subtreeOf(source, rootId), branch);
   return {
-    source: addLink(remaining, { personId: rootId, branchId: branch.id, branchName: branch.name, direction: "down" }),
-    created,
+    source: addLink(carved.source, { personId: rootId, branchId: branch.id, branchName: branch.name, direction: "down" }),
+    created: carved.created,
   };
+}
+
+/** Who "hide X (and everyone below)" would take: X, then partners who married in, children, pets and so on down, never entering `keep`. */
+export function hideSet(doc: BranchDoc, rootId: string, below: boolean, keep: Set<string>): Set<string> {
+  const inDoc = new Set(doc.people.filter((p) => !p.trashed).map((p) => p.id));
+  const out = new Set<string>();
+  const pets = (id: string) => doc.people.filter((p) => p.ownerId === id && inDoc.has(p.id)).forEach((p) => out.add(p.id));
+  if (!inDoc.has(rootId)) return out;
+  out.add(rootId);
+  pets(rootId);
+  if (!below) return out;
+  const hasParentsHere = (id: string) => doc.unions.some((u) => u.children.includes(id) && u.partners.some((p) => inDoc.has(p)));
+  const take = (id: string) => {
+    out.add(id);
+    pets(id);
+  };
+  const walk = (id: string) => {
+    for (const u of doc.unions) {
+      if (!u.partners.includes(id)) continue;
+      for (const p of u.partners) if (p !== id && inDoc.has(p) && !keep.has(p) && !hasParentsHere(p) && !out.has(p)) take(p);
+      for (const c of u.children) {
+        if (!inDoc.has(c) || keep.has(c) || out.has(c)) continue;
+        take(c);
+        walk(c);
+      }
+    }
+  };
+  walk(rootId);
+  return out;
 }
 
 const PALETTE: BranchColor[] = ["b1", "b2", "b3", "b4", "b5", "b6"];

@@ -102,7 +102,8 @@ export const Canvas = forwardRef<CanvasHandle, Props>(function Canvas(
     const out: { id: string; d: string; kind: "partner" | "child" | "pet"; color: string; gen: number }[] = [];
     for (const { union, at } of unions) {
       for (const pid of union.partners) {
-        const p = positions.get(pid)!;
+        const p = positions.get(pid);
+        if (!p) continue;
         out.push({ id: partnerLinkId(pid, union.id), d: `M${p.x},${p.y} L${at.x},${at.y}`, kind: "partner", color: "", gen: at.y / LAYOUT.row });
       }
       for (const cid of union.children) {

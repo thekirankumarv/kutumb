@@ -103,5 +103,13 @@ export function usePositions(view: TreeView, storageKey: string) {
     writeOverrides(storageKey, {});
   }, [storageKey]);
 
-  return { positions: shown, target, drag, drop, arrange, arranged: Object.keys(overrides).length === 0 };
+  // shown lags target by one frame; fill in people added since, so the canvas never sees a person without a position
+  const positions = useMemo(() => {
+    if ([...target.keys()].every((id) => shown.has(id))) return shown;
+    const merged: Positions = new Map(target);
+    for (const [id, p] of shown) if (target.has(id)) merged.set(id, p);
+    return merged;
+  }, [shown, target]);
+
+  return { positions, target, drag, drop, arrange, arranged: Object.keys(overrides).length === 0 };
 }

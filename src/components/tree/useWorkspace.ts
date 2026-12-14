@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   addLink,
   addRelative,
+  carveBranch,
   editPerson,
   familyName,
   logged,
@@ -11,13 +12,15 @@ import {
   nextColor,
   noted,
   parentBranch,
+  MutationError,
   restorePerson,
+  setChildOrder,
   splitBranch,
   trashPerson,
   undo,
 } from "@/lib/model/mutations";
-import { FIELD_LABELS, type BranchDoc, type PersonFields, type Relation, type Suggestion, type WorkspaceData } from "@/lib/model/types";
-import { buildView, type ViewPerson } from "@/lib/model/view";
+import { FIELD_LABELS, type BranchDoc, type Invite, type PersonFields, type Relation, type Suggestion, type WorkspaceData } from "@/lib/model/types";
+import { buildView, type ViewPerson, type ViewUnion } from "@/lib/model/view";
 import type { Repository } from "@/lib/repo/types";
 
 export const errorMessage = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
@@ -167,6 +170,43 @@ export function useWorkspace(repo: Repository) {
     [data, repo, by, track],
   );
 
+  const reorderChildren = useCallback(
+    (union: ViewUnion, order: string[], text: string) => change(union.branchId, (doc) => setChildOrder(doc, union.id, order), text),
+    [change],
+  );
+
+  const makePrivate = useCallback(
+    async (person: ViewPerson, ids: Set<string>) =>
+      track(async () => {
+        const source = data!.branches.find((b) => b.doc.id === person.branchId);
+        if (!source || source.role !== "owner") throw new MutationError(`Only the owner of the ${person.branchName} branch can hide people in it.`);
+        const name = `Private · ${person.name.split(" ")[0]}`;
+        const color = nextColor(data!.branches.map((b) => b.doc.color));
+        const count = `${ids.size} ${ids.size === 1 ? "person" : "people"}`;
+        const created = await repo.createBranch((id) => noted(carveBranch(source.doc, ids, { id, name, color }, true).created, by, `kept ${count} private`));
+        const updated = await repo.update(source.doc.id, (doc) =>
+          noted(carveBranch(doc, ids, { id: created.doc.id, name, color }, true).source, by, `made ${count} private`),
+        );
+        setData((d) => d && { ...d, branches: [...d.branches.map((b) => (b.doc.id === updated.id ? { ...b, doc: updated } : b)), created] });
+      }),
+    [data, repo, by, track],
+  );
+
+  const recordInvite = useCallback(
+    async (branchId: string, invite: Omit<Invite, "id" | "at" | "by">) => {
+      const entry: Invite = { ...invite, id: newId(), at: Date.now(), by };
+      putDoc(await repo.update(branchId, (doc) => ({ ...doc, invites: [entry, ...(doc.invites ?? [])].slice(0, 100) })));
+    },
+    [repo, by, putDoc],
+  );
+
+  const forgetInvite = useCallback(
+    async (branchId: string, email: string) => {
+      putDoc(await repo.update(branchId, (doc) => ({ ...doc, invites: (doc.invites ?? []).filter((i) => i.email !== email) })));
+    },
+    [repo, putDoc],
+  );
+
   const approve = useCallback(
     async (s: Suggestion, accept: boolean) => {
       if (accept && s.type === "edit") {
@@ -194,6 +234,10 @@ export function useWorkspace(repo: Repository) {
     undoEntry,
     split,
     approve,
+    reorderChildren,
+    makePrivate,
+    recordInvite,
+    forgetInvite,
   };
 }
 

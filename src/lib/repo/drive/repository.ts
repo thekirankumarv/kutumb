@@ -70,6 +70,8 @@ export class DriveRepository implements Repository {
   private files = new Map<string, DriveFile>();
   private accountId = "";
   private accountName = "";
+  /** called after each load with the signed-in Google account */
+  onAccount?: (account: { name: string; email: string }) => void;
 
   constructor(
     token: TokenSource,
@@ -101,6 +103,7 @@ export class DriveRepository implements Repository {
     });
     this.accountId = user.permissionId;
     this.accountName = user.displayName;
+    this.onAccount?.({ name: user.displayName, email: user.emailAddress });
     const { files } = await this.client.get<{ files: DriveFile[] }>("/files", { q: BRANCH_QUERY, fields: `files(${FILE_FIELDS})`, pageSize: "200" });
     this.files = new Map(files.map((f) => [f.id, f]));
     const loaded = await Promise.allSettled(files.map(async (f) => this.toBranch(f, await this.readDoc(f.id))));
@@ -184,10 +187,13 @@ export class DriveRepository implements Repository {
   }
 
   async members(branchId: string): Promise<Member[]> {
-    return (await this.permissions(branchId))
-      .filter((p) => p.type === "user" && p.emailAddress)
-      .map((p) => ({ email: p.emailAddress!, name: p.displayName ?? "", role: fromDriveRole(p.role) }))
-      .sort((a, b) => Number(b.role === "owner") - Number(a.role === "owner"));
+    return (
+      (await this.permissions(branchId))
+        // Drive sometimes leaves out emailAddress (for example on pending invites); still list them by name
+        .filter((p) => p.type === "user" && (p.emailAddress || p.displayName))
+        .map((p) => ({ email: p.emailAddress ?? "", name: p.displayName ?? "", role: fromDriveRole(p.role) }))
+        .sort((a, b) => Number(b.role === "owner") - Number(a.role === "owner"))
+    );
   }
 
   async setMember(branchId: string, email: string, role: Role | null) {

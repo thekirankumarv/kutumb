@@ -46,3 +46,75 @@
   color: var(--muted);
   text-align: center;
 }
+
+.loader {
+  justify-self: center;
+  overflow: visible;
+}
+
+.loaderNode {
+  fill: var(--side, var(--core));
+  stroke: var(--surface);
+  stroke-width: 3;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: loaderPop 2.4s cubic-bezier(0.34, 1.56, 0.64, 1) infinite both;
+}
+
+.loaderLink {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: loaderDraw 2.4s ease-out infinite both;
+}
+
+@keyframes loaderPop {
+  0% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  18%,
+  80% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+
+@keyframes loaderDraw {
+  0% {
+    stroke-dashoffset: 100;
+  }
+  30%,
+  80% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loaderNode,
+  .loaderLink {
+    animation: loaderBreathe 2s ease-in-out infinite alternate;
+    stroke-dashoffset: 0;
+  }
+
+  @keyframes loaderBreathe {
+    from {
+      opacity: 0.45;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

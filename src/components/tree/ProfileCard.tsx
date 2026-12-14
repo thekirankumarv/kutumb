@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ageOn, formatDate, isDeceased, precisionOf, year } from "@/lib/model/dates";
 import type { Relation } from "@/lib/model/types";
-import { familyOf, type ViewPerson } from "@/lib/model/view";
+import { childOrder, familyOf, type ViewPerson } from "@/lib/model/view";
 import { Avatar } from "./Avatar";
 import { firstNameOf, useTree } from "./context";
 import styles from "./ProfileCard.module.css";
@@ -20,7 +20,9 @@ export type CardAction =
   | { type: "photo"; file: File }
   | { type: "share" }
   | { type: "split" }
-  | { type: "request" };
+  | { type: "request" }
+  | { type: "order"; step: -1 | 1 }
+  | { type: "hide" };
 
 interface Props {
   person: ViewPerson;
@@ -28,18 +30,22 @@ interface Props {
   isBranchTop: boolean;
   splitSize: number;
   accessRequested: boolean;
+  /** why this person can't go to trash yet; empty when it's safe */
+  trashBlockers: string[];
   onAction(action: CardAction): void;
 }
 
 const ROLE_TEXT = { owner: "You own this branch", editor: "You can edit" } as const;
 
-export function ProfileCard({ person, open, isBranchTop, splitSize, accessRequested, onAction }: Props) {
+export function ProfileCard({ person, open, isBranchTop, splitSize, accessRequested, trashBlockers, onAction }: Props) {
   const tree = useTree();
   const [confirmSplit, setConfirmSplit] = useState(false);
+  const [confirmTrash, setConfirmTrash] = useState(false);
   const [lastId, setLastId] = useState(person.id);
   if (lastId !== person.id) {
     setLastId(person.id);
     setConfirmSplit(false);
+    setConfirmTrash(false);
   }
 
   const branch = tree.view.branches.get(person.branchId);
@@ -134,13 +140,48 @@ export function ProfileCard({ person, open, isBranchTop, splitSize, accessReques
                 Share from {first} down
               </button>
             )}
+            {person.role === "owner" && person.id !== tree.me && (
+              <button className="btn sm" onClick={() => onAction({ type: "hide" })}>
+                Hide from others
+              </button>
+            )}
             {canEdit && person.id !== tree.me && (
-              <button className="btn sm ghost danger" onClick={() => onAction({ type: "trash" })}>
+              <button className="btn sm ghost danger" onClick={() => setConfirmTrash(true)}>
                 Move to trash
               </button>
             )}
           </div>
         )}
+        {confirmTrash &&
+          (trashBlockers.length ? (
+            <div className={styles.confirm} role="alert">
+              <b>{first} can’t go to trash yet.</b>
+              <ul className={styles.reasons}>
+                {trashBlockers.map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ul>
+              Removing {first} now would leave them floating with no link to the family. Move or remove them first.
+              <div className={styles.actions}>
+                <button className="btn sm ghost" onClick={() => setConfirmTrash(false)}>
+                  Got it
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className={styles.confirm}>
+              <b>Move {first} to trash?</b> {first} disappears from the tree for everyone who can see the {person.branchName} branch. You can bring {first} back
+              from Activity → Trash.
+              <div className={styles.actions}>
+                <button className="btn sm danger" onClick={() => onAction({ type: "trash" })}>
+                  Move to trash
+                </button>
+                <button className="btn sm ghost" onClick={() => setConfirmTrash(false)}>
+                  Cancel
+                </button>
+              </div>
+            </div>
+          ))}
         {confirmSplit && (
           <div className={styles.confirm}>
             <b>
@@ -184,6 +225,8 @@ export function ProfileCard({ person, open, isBranchTop, splitSize, accessReques
   );
 }
 
+const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
+
 function lifeLine(p: ViewPerson) {
   if (!p.dob) return isDeceased(p) ? "In loving memory" : "Birth date unknown";
   const unit = p.kind === "pet" ? "years old" : "yrs";
@@ -195,7 +238,7 @@ function lifeLine(p: ViewPerson) {
 }
 
 function RelationBubble({ person }: { person: ViewPerson }) {
-  const { persp, me, terms, describeId, firstName, sideOf, colorBy, colorOf, relations } = useTree();
+  const { view, persp, me, terms, describeId, firstName, sideOf, colorBy, colorOf, relations } = useTree();
   const self = persp === me;
   const who = persp ? firstName(persp) : "";
   const d = describeId(person.id);
@@ -204,9 +247,17 @@ function RelationBubble({ person }: { person: ViewPerson }) {
   if (person.id === persp) {
     headline = self ? "This is you" : `This is ${who}`;
     sub = self ? "Everyone’s relation is shown from your side of the family." : `You’re seeing relations from ${who}’s side.`;
-  } else if (!relations.has(person.id)) {
+  } else if (!persp) {
     headline = d.term;
-    sub = `Not linked to ${who || "you"} in the branches you can see.`;
+    sub = "Pick which person is you, and every card will show how you’re related.";
+  } else if (!relations.has(person.id)) {
+    const fam = familyOf(view, person.id);
+    const first = firstNameOf(person.name);
+    const connected = fam.parents.length + fam.partners.length + fam.children.length + fam.siblings.length + fam.owner.length > 0;
+    headline = `Not linked to ${who || "you"} yet`;
+    sub = connected
+      ? `${first}’s family group isn’t joined to ${self ? "yours" : `${who}’s`}. Add the relative who connects the two, such as a shared parent or a marriage, and the relation will show here.`
+      : `${first} isn’t connected to anyone yet. Use “Add to ${first}’s family” below to add a parent, partner or child, or add ${first} from a relative’s card instead.`;
   } else {
     headline = terms === "desi" && d.desi ? d.desi : d.term;
     const other = d.desi ? ` · ${terms === "desi" ? d.term : d.desi}` : "";
@@ -236,6 +287,11 @@ function FullDetails({ person, onAction }: { person: ViewPerson; onAction(a: Car
   ).filter(([, ids]) => ids.length);
   const isPet = person.kind === "pet";
   const place = [person.city, person.country].filter(Boolean).join(", ");
+  const parentsUnion = tree.view.unions.find((u) => u.children.includes(person.id));
+  const birthOrder = parentsUnion ? childOrder(tree.view, parentsUnion).filter((id) => tree.view.people.get(id)?.kind === "human") : [];
+  const position = birthOrder.indexOf(person.id);
+  const orderRole = parentsUnion ? tree.view.branches.get(parentsUnion.branchId)?.role : undefined;
+  const canOrder = orderRole === "owner" || orderRole === "editor";
 
   return (
     <>
@@ -246,6 +302,31 @@ function FullDetails({ person, onAction }: { person: ViewPerson; onAction(a: Car
             <dd>
               {person.dod ? formatDate(person.dod) : "Date not known"}
               {person.dod && year(person.dob) ? ` · aged ${ageOn(person.dob, person.dod)}` : ""}
+            </dd>
+          </>
+        )}
+        {!isPet && birthOrder.length > 1 && position >= 0 && (
+          <>
+            <dt>Birth order</dt>
+            <dd className={styles.order}>
+              <span>
+                {position === 0 ? "Eldest" : position === birthOrder.length - 1 ? "Youngest" : ordinal(position + 1)} of {birthOrder.length}
+              </span>
+              {canOrder && (
+                <span className={styles.orderButtons}>
+                  <button className="btn sm" disabled={position === 0} onClick={() => onAction({ type: "order", step: -1 })} aria-label="Make older">
+                    ↑ Older
+                  </button>
+                  <button
+                    className="btn sm"
+                    disabled={position === birthOrder.length - 1}
+                    onClick={() => onAction({ type: "order", step: 1 })}
+                    aria-label="Make younger"
+                  >
+                    ↓ Younger
+                  </button>
+                </span>
+              )}
             </dd>
           </>
         )}

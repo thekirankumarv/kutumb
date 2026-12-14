@@ -2,24 +2,27 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { rootsOf } from "@/lib/model/mutations";
-import type { Member, Role } from "@/lib/model/types";
+import type { Invite, Member, Role } from "@/lib/model/types";
 import type { Repository } from "@/lib/repo/types";
 import { Avatar } from "./Avatar";
 import { firstNameOf, useTree } from "./context";
 import { Dialog } from "./Dialog";
 import styles from "./ShareDialog.module.css";
 import { useToast } from "./Toasts";
-import { errorMessage } from "./useWorkspace";
+import { errorMessage, type WorkspaceApi } from "./useWorkspace";
 
 interface Props {
   repo: Repository;
+  api: WorkspaceApi;
   branchId: string;
   onBranch(id: string): void;
-  onChanged(): void;
   onClose(): void;
 }
 
-export function ShareDialog({ repo, branchId, onBranch, onChanged, onClose }: Props) {
+const ROLE_NAME = { owner: "Owner", editor: "Editor", viewer: "Viewer" } as const;
+const when = (at: number) => new Date(at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+
+export function ShareDialog({ repo, api, branchId, onBranch, onClose }: Props) {
   const { view } = useTree();
   const notify = useToast();
   const [members, setMembers] = useState<Member[] | null>(null);
@@ -27,6 +30,7 @@ export function ShareDialog({ repo, branchId, onBranch, onChanged, onClose }: Pr
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<Role>("viewer");
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState("");
 
   const branch = view.branches.get(branchId)!;
   const owned = [...view.branches.values()].filter((b) => b.role === "owner");
@@ -34,9 +38,14 @@ export function ShareDialog({ repo, branchId, onBranch, onChanged, onClose }: Pr
   const roots = rootsOf(branch.doc).map((id) => firstNameOf(people.find((p) => p.id === id)!.name));
 
   const refresh = useCallback(async () => {
-    const [list, rest] = await Promise.all([repo.members(branchId), repo.nonMembers ? repo.nonMembers(branchId) : Promise.resolve([])]);
-    setMembers(list);
-    setOthers(rest);
+    try {
+      const [list, rest] = await Promise.all([repo.members(branchId), repo.nonMembers ? repo.nonMembers(branchId) : Promise.resolve([])]);
+      setMembers(list);
+      setOthers(rest);
+      setLoadError("");
+    } catch (e) {
+      setLoadError(errorMessage(e));
+    }
   }, [repo, branchId]);
 
   useEffect(() => {
@@ -46,24 +55,36 @@ export function ShareDialog({ repo, branchId, onBranch, onChanged, onClose }: Pr
         if (!active) return;
         setMembers(list);
         setOthers(rest);
+        setLoadError("");
       })
-      .catch((e) => notify(errorMessage(e)));
+      .catch((e) => active && setLoadError(errorMessage(e)));
     return () => {
       active = false;
     };
-  }, [repo, branchId, notify]);
+  }, [repo, branchId]);
 
   const apply = async (target: string, next: Role | null, done: string) => {
     setBusy(true);
+    let error: string | undefined;
     try {
       await repo.setMember(branchId, target, next);
-      await refresh();
-      onChanged();
-      notify(done);
-      return true;
+    } catch (e) {
+      error = errorMessage(e);
+    }
+    // the history is a nice-to-have; a failure to save it must not hide whether sharing itself worked
+    await api.recordInvite(branchId, { email: target, role: next, ...(error ? { error } : {}) }).catch(() => {});
+    await refresh();
+    setBusy(false);
+    notify(error ? `Couldn’t change access for ${target}. ${error}` : done);
+    return !error;
+  };
+
+  const forget = async (email: string) => {
+    setBusy(true);
+    try {
+      await api.forgetInvite(branchId, email);
     } catch (e) {
       notify(errorMessage(e));
-      return false;
     } finally {
       setBusy(false);
     }
@@ -76,7 +97,20 @@ export function ShareDialog({ repo, branchId, onBranch, onChanged, onClose }: Pr
       notify("Enter a valid email address.");
       return;
     }
-    if (await apply(value, role, `Invited ${value} as ${role === "editor" ? "an editor" : "a viewer"}`)) setEmail("");
+    if (members?.some((m) => m.email.toLowerCase() === value)) {
+      notify(`${value} already has access. Change their role in the list above.`);
+      return;
+    }
+    if (
+      await apply(
+        value,
+        role,
+        repo.mode === "drive"
+          ? `${value} can now open this branch as ${role === "editor" ? "an editor" : "a viewer"}. Google emailed them a link.`
+          : `Invited ${value} as ${role === "editor" ? "an editor" : "a viewer"}`,
+      )
+    )
+      setEmail("");
   };
 
   return (
@@ -107,9 +141,17 @@ export function ShareDialog({ repo, branchId, onBranch, onChanged, onClose }: Pr
       </div>
 
       <p className={`label ${styles.heading}`}>Who has access</p>
-      {!members && <p className="muted">Loading…</p>}
+      {loadError && (
+        <p className="muted" role="alert">
+          Couldn’t load who has access. {loadError}{" "}
+          <button className="btn sm" onClick={refresh}>
+            Try again
+          </button>
+        </p>
+      )}
+      {!members && !loadError && <p className="muted">Loading who has access…</p>}
       {members?.map((m) => (
-        <div key={m.email} className={styles.member}>
+        <div key={m.email || m.name} className={styles.member}>
           <span className={styles.initial}>
             {firstNameOf(m.name || m.email)
               .charAt(0)
@@ -121,6 +163,8 @@ export function ShareDialog({ repo, branchId, onBranch, onChanged, onClose }: Pr
           </div>
           {m.role === "owner" ? (
             <span className="status owner">Owner</span>
+          ) : !m.email ? (
+            <span className="status">{m.role === "editor" ? "Editor" : "Viewer"}</span>
           ) : (
             <select
               className={styles.role}
@@ -170,6 +214,15 @@ export function ShareDialog({ repo, branchId, onBranch, onChanged, onClose }: Pr
           Invite
         </button>
       </form>
+      <History
+        invites={branch.doc.invites ?? []}
+        members={members}
+        busy={busy}
+        onRemove={(m) => apply(m, null, `${m} can no longer open this branch`)}
+        onForget={forget}
+        onRetry={(i) => i.role && apply(i.email, i.role, `${i.email} can now open this branch`)}
+      />
+
       <p className={styles.fine}>
         <b>Viewers</b> see this branch and can suggest edits. <b>Editors</b> can add and change people; removed people go to trash and every change can be
         undone. Only you can share this branch. {repo.mode === "drive" ? "It’s a file in your Google Drive, so Google enforces these roles." : ""} Everyone else
@@ -181,5 +234,83 @@ export function ShareDialog({ repo, branchId, onBranch, onChanged, onClose }: Pr
         </button>
       </div>
     </Dialog>
+  );
+}
+
+interface HistoryProps {
+  invites: Invite[];
+  members: Member[] | null;
+  busy: boolean;
+  onRemove(email: string): void;
+  onForget(email: string): void;
+  onRetry(invite: Invite): void;
+}
+
+function History({ invites, members, busy, onRemove, onForget, onRetry }: HistoryProps) {
+  if (!invites.length) return null;
+  // newest entry per email decides the current status; older ones are listed under it as history
+  const latest = new Map<string, Invite>();
+  for (const i of invites) if (!latest.has(i.email)) latest.set(i.email, i);
+  return (
+    <>
+      <p className={`label ${styles.heading}`}>Sharing history</p>
+      {[...latest.values()].map((i) => {
+        const member = members?.find((m) => m.email.toLowerCase() === i.email.toLowerCase());
+        const past = invites.filter((x) => x.email === i.email && x !== i);
+        let status: React.ReactNode;
+        let action: React.ReactNode = null;
+        if (i.error) {
+          status = <span className={styles.bad}>✗ Didn’t work: {i.error}</span>;
+          action = (
+            <>
+              {i.role && (
+                <button className="btn sm" disabled={busy} onClick={() => onRetry(i)}>
+                  Try again
+                </button>
+              )}
+              <button className="btn sm ghost" disabled={busy} onClick={() => onForget(i.email)}>
+                Remove
+              </button>
+            </>
+          );
+        } else if (!i.role) {
+          status = "Access removed";
+          action = (
+            <button className="btn sm ghost" disabled={busy} onClick={() => onForget(i.email)}>
+              Clear
+            </button>
+          );
+        } else if (!members) {
+          status = "Checking…";
+        } else if (member) {
+          status = <span className={styles.good}>✓ Has access as {ROLE_NAME[member.role].toLowerCase()}</span>;
+          action = (
+            <button className="btn sm ghost danger" disabled={busy} onClick={() => onRemove(i.email)}>
+              Remove access
+            </button>
+          );
+        } else {
+          status = <span className={styles.bad}>Not in Google Drive’s access list anymore</span>;
+          action = (
+            <button className="btn sm ghost" disabled={busy} onClick={() => onForget(i.email)}>
+              Remove
+            </button>
+          );
+        }
+        return (
+          <div key={i.email} className={styles.member}>
+            <div>
+              <b>{i.email}</b>
+              <small>
+                {i.role ? `Invited as ${ROLE_NAME[i.role].toLowerCase()}` : "Removed"} · {when(i.at)} · by {firstNameOf(i.by || "you")}
+                {past.length > 0 && ` · ${past.length} earlier ${past.length === 1 ? "change" : "changes"}`}
+              </small>
+              <small>{status}</small>
+            </div>
+            <span className={styles.historyActions}>{action}</span>
+          </div>
+        );
+      })}
+    </>
   );
 }

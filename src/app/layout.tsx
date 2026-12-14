@@ -15,6 +15,8 @@ export const metadata: Metadata = {
     "Build your family tree together. Each family branch lives in its owner’s Google Drive, relations are named in Hindi and English, and nobody can change a branch they don’t own.",
   openGraph: { type: "website", siteName: "Kutumb", url, images: ["/og.png"] },
   twitter: { card: "summary_large_image", images: ["/og.png"] },
+  applicationName: "Kutumb",
+  appleWebApp: { title: "Kutumb", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

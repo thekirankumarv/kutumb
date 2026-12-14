@@ -1,5 +1,4 @@
-import { year } from "./dates";
-import type { TreeView } from "./view";
+import { childOrder, type TreeView } from "./view";
 
 export interface Point {
   x: number;
@@ -19,6 +18,7 @@ interface Family {
   id: string;
   partners: string[];
   children: string[];
+  ordered?: boolean;
 }
 
 interface Block {
@@ -31,7 +31,7 @@ const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
 export function autoLayout(view: TreeView, options: LayoutOptions = LAYOUT): Map<string, Point> {
   const ids = [...view.people.keys()];
-  const families: Family[] = view.unions.map((u) => ({ id: u.id, partners: u.partners, children: u.children }));
+  const families: Family[] = view.unions.map((u) => ({ id: u.id, partners: u.partners, children: childOrder(view, u), ordered: u.ordered }));
   for (const p of view.people.values()) {
     if (p.ownerId && view.people.has(p.ownerId)) families.push({ id: `pet:${p.id}`, partners: [p.ownerId], children: [p.id] });
   }
@@ -43,9 +43,6 @@ export function autoLayout(view: TreeView, options: LayoutOptions = LAYOUT): Map
     for (const c of f.children) asChild.set(c, [...(asChild.get(c) ?? []), f]);
   }
 
-  const dob = (id: string) => (year(view.people.get(id)?.dob ?? "") ? view.people.get(id)!.dob : "9999");
-  const byAge = (a: string, b: string) => dob(a).localeCompare(dob(b));
-
   const result = new Map<string, Point>();
   const gen = new Map<string, number>();
   let cursor = 0;
@@ -53,7 +50,7 @@ export function autoLayout(view: TreeView, options: LayoutOptions = LAYOUT): Map
   for (const start of ids) {
     if (gen.has(start)) continue;
     const component = assignGenerations(start, gen, asPartner, asChild);
-    const placed = layoutComponent(component, families, gen, asPartner, asChild, byAge, options);
+    const placed = layoutComponent(component, families, gen, asPartner, asChild, options);
     const xs = [...placed.values()];
     const shift = cursor - Math.min(...xs);
     for (const [id, x] of placed) result.set(id, { x: x + shift, y: gen.get(id)! * options.row });
@@ -95,7 +92,6 @@ function layoutComponent(
   gen: Map<string, number>,
   asPartner: Map<string, Family[]>,
   asChild: Map<string, Family[]>,
-  byAge: (a: string, b: string) => number,
   o: LayoutOptions,
 ): Map<string, number> {
   const inComponent = new Set(component);
@@ -117,7 +113,7 @@ function layoutComponent(
     block.via = via;
     layers[gen.get(block.members[0])!].push(block);
     for (const m of block.members) {
-      for (const f of asPartner.get(m) ?? []) [...f.children].sort(byAge).forEach((c) => visit(blockOf.get(c)!, f.id));
+      for (const f of asPartner.get(m) ?? []) f.children.forEach((c) => visit(blockOf.get(c)!, f.id));
     }
   };
   for (const id of [...component].sort((a, b) => gen.get(a)! - gen.get(b)!)) {
@@ -209,7 +205,7 @@ function layoutComponent(
       return (f && familyCenter(f, "partners")) ?? mean(run.map((b) => b.center));
     };
     const fixed = [...runs]
-      .map(([via, run]) => ({ key: runKey(via, run), run: orderSiblings(run) }))
+      .map(([via, run]) => ({ key: runKey(via, run), run: via && familyById.get(via)?.ordered ? run : orderSiblings(run) }))
       .sort((a, b) => a.key - b.key)
       .flatMap((r) => r.run);
     const movable = layers[g].filter((b) => roots.has(b)).sort((a, b) => targets.get(a)! - targets.get(b)!);

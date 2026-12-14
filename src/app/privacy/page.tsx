@@ -42,8 +42,10 @@ export default function PrivacyPage() {
         <h2>What is stored, and where</h2>
         <p>
           Names, dates, places, notes and photos you add are written to the branch file in the branch owner’s Google Drive. Sharing a branch uses Google Drive’s
-          own sharing, and suggestions from viewers are stored as Drive comments on that file. Your browser keeps your sign-in for the current tab, your display
-          preferences and any positions you drag people to.
+          own sharing, and suggestions from viewers are stored as Drive comments on that file. The branch file also keeps a sharing history: the email addresses
+          the owner invited, when, and with what access. People you hide from others are moved to a separate file only you can open. Your browser keeps your
+          Google sign-in (for up to an hour at a time), your name and email so it can offer “Continue as”, your display preferences and any positions you drag
+          people to. Signing out clears the sign-in and the remembered account.
         </p>
 
         <h2>What Kutumb does not do</h2>

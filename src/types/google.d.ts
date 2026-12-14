@@ -6,7 +6,7 @@ declare namespace google.accounts.oauth2 {
     error_description?: string;
   }
   interface TokenClient {
-    requestAccessToken(options?: { prompt?: string; hint?: string }): void;
+    requestAccessToken(options?: { prompt?: string; login_hint?: string }): void;
   }
   function initTokenClient(config: {
     client_id: string;

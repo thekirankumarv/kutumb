@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { shrinkImage } from "@/lib/image";
 import { describe, findPath, pathLinks, relationsFrom, sideOf, type Terms } from "@/lib/model/kinship";
-import { BLANK_FIELDS, rootsOf, subtreeOf } from "@/lib/model/mutations";
+import { BLANK_FIELDS, rootsOf, subtreeOf, trashBlockers } from "@/lib/model/mutations";
 import type { PersonFields, Relation } from "@/lib/model/types";
-import type { TreeView, ViewPerson } from "@/lib/model/view";
+import { childOrder, type TreeView, type ViewPerson } from "@/lib/model/view";
 import type { Repository } from "@/lib/repo/types";
 import { ActivityPanel, pendingForOwner, type ActivityTab } from "./ActivityPanel";
 import { Canvas, type CanvasHandle, type Highlight } from "./canvas/Canvas";
@@ -19,6 +19,7 @@ import { PlacesView } from "./PlacesView";
 import { ProfileCard, type CardAction } from "./ProfileCard";
 import { RelationFinder } from "./RelationFinder";
 import { SearchPalette } from "./SearchPalette";
+import { HideDialog } from "./HideDialog";
 import { ShareDialog } from "./ShareDialog";
 import { TimelineView } from "./TimelineView";
 import { useToast } from "./Toasts";
@@ -72,12 +73,36 @@ export function Workspace(props: Props) {
   if (!api.data || !api.view) {
     return (
       <div className={styles.state} aria-busy="true">
+        <TreeLoader />
         <p>Loading your family…</p>
       </div>
     );
   }
   if (!api.data.branches.length && props.empty) return <>{props.empty(api.reload)}</>;
   return <Loaded {...props} api={api} view={api.view} />;
+}
+
+function TreeLoader() {
+  // a tiny family growing: grandparents, then parents, then kids, on a loop
+  const nodes = [
+    [70, 24, "core", 0],
+    [130, 24, "mat", 0],
+    [100, 84, "pat", 1],
+    [40, 84, "inl", 1],
+    [70, 144, "core", 2],
+    [130, 144, "mat", 2],
+  ] as const;
+  const links = ["M100 24 L100 84", "M100 84 L40 84", "M70 84 C70 110 70 120 70 144", "M70 84 C100 110 130 120 130 144"];
+  return (
+    <svg className={styles.loader} viewBox="0 0 170 170" width="150" height="150" aria-hidden="true">
+      {links.map((d, i) => (
+        <path key={d} d={d} className={styles.loaderLink} style={{ animationDelay: `${i * 0.25 + 0.3}s` }} />
+      ))}
+      {nodes.map(([x, y, side, gen], i) => (
+        <circle key={i} cx={x} cy={y} r={15} className={`${styles.loaderNode} s-${side}`} style={{ animationDelay: `${gen * 0.45 + (i % 2) * 0.12}s` }} />
+      ))}
+    </svg>
+  );
 }
 
 const narrow = () => window.innerWidth <= 860;
@@ -96,6 +121,8 @@ function Loaded({ repo, accounts, onAccount, accountSlot, api, view }: Props & {
   const [activityTab, setActivityTab] = useState<ActivityTab>("changes");
   const [form, setForm] = useState<FormMode | null>(null);
   const [share, setShare] = useState<string | null>(null);
+  const [hiding, setHiding] = useState<ViewPerson | null>(null);
+  const [audience, setAudience] = useState<number | null>(null);
   const [search, setSearch] = useState(false);
   const [legendHighlight, setLegendHighlight] = useState<Highlight | null>(null);
   const [intro, setIntro] = useState(true);
@@ -196,6 +223,21 @@ function Loaded({ repo, accounts, onAccount, accountSlot, api, view }: Props & {
   }, [form, share, search, panel]);
 
   const owned = [...view.branches.values()].filter((b) => b.role === "owner");
+  const ownedKey = owned.map((b) => b.doc.id).join(",");
+  useEffect(() => {
+    let active = true;
+    const ids = ownedKey ? ownedKey.split(",") : [];
+    Promise.all(ids.map((id) => repo.members(id)))
+      .then((lists) => {
+        const emails = new Set(lists.flat().map((m) => m.email.toLowerCase()));
+        emails.delete(data.account.email.toLowerCase());
+        if (active) setAudience(emails.size);
+      })
+      .catch(() => active && setAudience(null));
+    return () => {
+      active = false;
+    };
+  }, [repo, ownedKey, data.account.email, share]);
   const approvals = pendingForOwner(api.suggestions, new Set(owned.map((b) => b.doc.id))).length;
 
   const run = async (work: () => Promise<unknown>, done?: string) => {
@@ -281,6 +323,24 @@ function Loaded({ repo, accounts, onAccount, accountSlot, api, view }: Props & {
       case "split":
         await run(async () => setShare(await api.split(person)), `${firstNameOf(person.name)}’s family is now its own branch`);
         break;
+      case "hide":
+        setHiding(person);
+        break;
+      case "order": {
+        const union = view.unions.find((u) => u.children.includes(person.id));
+        if (!union) break;
+        const order = childOrder(view, union).filter((id) => view.people.get(id)?.kind === "human");
+        const at = order.indexOf(person.id);
+        const to = at + action.step;
+        if (at < 0 || to < 0 || to >= order.length) break;
+        [order[at], order[to]] = [order[to], order[at]];
+        const label = to === 0 ? "eldest" : to === order.length - 1 ? "youngest" : `number ${to + 1} of ${order.length}`;
+        await run(
+          () => api.reorderChildren(union, order, `set ${person.name} as ${label} in birth order`),
+          `${firstNameOf(person.name)} is now ${to === 0 ? "the eldest" : to === order.length - 1 ? "the youngest" : `number ${to + 1} of ${order.length}`}`,
+        );
+        break;
+      }
       case "request":
         await run(async () => {
           const url = await repo.requestAccess(person.branchId);
@@ -352,6 +412,7 @@ function Loaded({ repo, accounts, onAccount, accountSlot, api, view }: Props & {
   const accessRequested =
     !!selectedPerson &&
     api.suggestions.some((s) => s.type === "access" && s.by === data.account.id && s.branchId === selectedPerson.branchId && s.status === "pending");
+  const cardBlockers = selectedPerson && selectedBranch ? trashBlockers(selectedBranch.doc, selectedPerson.id) : [];
   const [lastSelected, setLastSelected] = useState<ViewPerson | undefined>(undefined);
   if (selectedPerson && selectedPerson !== lastSelected) setLastSelected(selectedPerson);
   const cardPerson = selectedPerson ?? lastSelected;
@@ -365,6 +426,7 @@ function Loaded({ repo, accounts, onAccount, accountSlot, api, view }: Props & {
           saving={api.saving}
           approvals={approvals}
           canShare={owned.length > 0}
+          audience={audience}
           onTab={setTab}
           onSearch={() => setSearch(true)}
           onActivity={() => {
@@ -452,6 +514,7 @@ function Loaded({ repo, accounts, onAccount, accountSlot, api, view }: Props & {
                 isBranchTop={isBranchTop}
                 splitSize={splitSize}
                 accessRequested={accessRequested}
+                trashBlockers={cardBlockers}
                 onAction={onCard}
               />
             )}
@@ -491,7 +554,21 @@ function Loaded({ repo, accounts, onAccount, accountSlot, api, view }: Props & {
         </main>
         {form && <PersonForm form={form} busy={api.saving} onSubmit={submitForm} onClose={() => setForm(null)} />}
         {share && view.branches.has(share) && (
-          <ShareDialog repo={repo} branchId={share} onBranch={setShare} onChanged={api.reload} onClose={() => setShare(null)} />
+          <ShareDialog key={share} repo={repo} api={api} branchId={share} onBranch={setShare} onClose={() => setShare(null)} />
+        )}
+        {hiding && view.people.has(hiding.id) && (
+          <HideDialog
+            person={hiding}
+            busy={api.saving}
+            onHide={async (ids) => {
+              const ok = await run(
+                () => api.makePrivate(hiding, ids),
+                `${ids.size === 1 ? firstNameOf(hiding.name) + " is" : `${ids.size} people are`} now hidden from others. Only you can see them.`,
+              );
+              if (ok) setHiding(null);
+            }}
+            onClose={() => setHiding(null)}
+          />
         )}
         {!data.me && !claimDismissed && repo.mode === "drive" && (
           <ClaimMe
