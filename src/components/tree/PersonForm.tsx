@@ -36,11 +36,11 @@ export function PersonForm({ form, busy, onSubmit, onClose }: Props) {
   const isPet = form.mode === "add" ? form.relation === "pet" : source!.kind === "pet";
   const [fields, setFields] = useState<PersonFields>(() => {
     if (source) {
-      const { name, shortName = "", gender, dob, dod, deceased, birthPlace, city, country, work, notes, photo } = source;
-      return { name, shortName, gender, dob, dod, deceased: Boolean(deceased || dod), birthPlace, city, country, work, notes, photo };
+      const { name, shortName = "", gender, dob, dod, deceased, birthPlace, city, state = "", country, work, notes, photo } = source;
+      return { name, shortName, gender, dob, dod, deceased: Boolean(deceased || dod), birthPlace, city, state, country, work, notes, photo };
     }
     const anchor = (form as Extract<FormMode, { mode: "add" }>).anchor;
-    return { ...BLANK_FIELDS, gender: isPet ? "o" : "m", city: anchor.city, country: anchor.country };
+    return { ...BLANK_FIELDS, gender: isPet ? "o" : "m", city: anchor.city, state: anchor.state ?? "", country: anchor.country };
   });
   const [newBranch, setNewBranch] = useState(form.mode === "add" && (form.branchChoice === "required" || form.suggestBranch));
   const [error, setError] = useState("");
@@ -205,6 +205,10 @@ export function PersonForm({ form, busy, onSubmit, onClose }: Props) {
           <label className="field">
             Lives in
             <input value={fields.city} onChange={(e) => set("city", e.target.value)} placeholder="City" />
+          </label>
+          <label className="field">
+            State
+            <input value={fields.state ?? ""} onChange={(e) => set("state", e.target.value)} placeholder="e.g. Karnataka" />
           </label>
           <label className="field">
             Country

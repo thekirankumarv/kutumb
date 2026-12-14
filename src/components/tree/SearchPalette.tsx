@@ -22,7 +22,9 @@ export function SearchPalette({ onPick, onClose }: Props) {
       .map((p) => {
         const d = describeId(p.id);
         const open = p.access === "full";
-        const hay = [p.name, open ? p.city : "", open ? p.country : "", open ? p.work : "", d.term, d.desi, d.chain, p.branchName].join(" ").toLowerCase();
+        const hay = [p.name, open ? p.city : "", open ? (p.state ?? "") : "", open ? p.country : "", open ? p.work : "", d.term, d.desi, d.chain, p.branchName]
+          .join(" ")
+          .toLowerCase();
         return { p, d, hay };
       })
       .filter((r) => terms.every((t) => r.hay.includes(t)))
@@ -76,7 +78,9 @@ export function SearchPalette({ onPick, onClose }: Props) {
             <div>
               <b>{p.name}</b>
               <small>
-                {p.access === "limited" ? `🔒 ${p.branchName} · private` : [p.city, p.country].filter(Boolean).join(", ") + (p.work ? ` · ${p.work}` : "")}
+                {p.access === "limited"
+                  ? `🔒 ${p.branchName} · private`
+                  : [p.city, p.state, p.country].filter(Boolean).join(", ") + (p.work ? ` · ${p.work}` : "")}
               </small>
             </div>
             <span className={styles.relation}>{p.id === persp ? "You" : d.label}</span>

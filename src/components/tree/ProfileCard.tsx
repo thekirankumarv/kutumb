@@ -296,7 +296,7 @@ function FullDetails({ person, onAction }: { person: ViewPerson; onAction(a: Car
     ] as const
   ).filter(([, ids]) => ids.length);
   const isPet = person.kind === "pet";
-  const place = [person.city, person.country].filter(Boolean).join(", ");
+  const place = [person.city, person.state, person.country].filter(Boolean).join(", ");
   const parentsUnion = tree.view.unions.find((u) => u.children.includes(person.id));
   const birthOrder = parentsUnion ? childOrder(tree.view, parentsUnion).filter((id) => tree.view.people.get(id)?.kind === "human") : [];
   const position = birthOrder.indexOf(person.id);

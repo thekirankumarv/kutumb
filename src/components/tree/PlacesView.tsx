@@ -26,7 +26,8 @@ export function PlacesView({ onGo }: { onGo(id: string): void }) {
   const byCountry = new Map<string, Map<string, typeof living>>();
   for (const p of living) {
     const country = tidy(p.country) || "Somewhere";
-    const city = tidy(p.city) || "City not added";
+    const state = tidy(p.state ?? "");
+    const city = [tidy(p.city), state].filter(Boolean).join(", ") || "City not added";
     const cities = byCountry.get(country) ?? new Map();
     const key = [...cities.keys()].find((c) => c.toLowerCase() === city.toLowerCase()) ?? city;
     cities.set(key, [...(cities.get(key) ?? []), p]);
