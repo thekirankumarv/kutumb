@@ -18,6 +18,12 @@
   --b4: #128a79;
   --b5: #8e44c9;
   --b6: #1f7fc2;
+  --b7: #c4521f;
+  --b8: #4f7f16;
+  --b9: #8a5a3c;
+  --b10: #3f6488;
+  --b11: #b0367f;
+  --b12: #0e7a8f;
   --display: var(--font-display), "Segoe UI", system-ui, sans-serif;
   --body: var(--font-body), system-ui, -apple-system, sans-serif;
   --mono: var(--font-mono), ui-monospace, Menlo, monospace;
@@ -47,6 +53,12 @@
     --b4: #3cc9b4;
     --b5: #c38bff;
     --b6: #5db6ff;
+    --b7: #ff8a5c;
+    --b8: #9bd25a;
+    --b9: #d6a47e;
+    --b10: #93b4d6;
+    --b11: #f07ac9;
+    --b12: #4fd2e8;
     color-scheme: dark;
   }
 }
@@ -128,6 +140,24 @@ img {
 }
 .c-b6 {
   --side: var(--b6);
+}
+.c-b7 {
+  --side: var(--b7);
+}
+.c-b8 {
+  --side: var(--b8);
+}
+.c-b9 {
+  --side: var(--b9);
+}
+.c-b10 {
+  --side: var(--b10);
+}
+.c-b11 {
+  --side: var(--b11);
+}
+.c-b12 {
+  --side: var(--b12);
 }
 
 .comic {

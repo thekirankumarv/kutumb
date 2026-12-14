@@ -138,7 +138,7 @@ function Loaded({ repo, accounts, onAccount, accountSlot, api, view }: Props & {
     const colorOf = (id: string) => {
       if (colorBy === "branch") {
         const branch = view.branches.get(view.people.get(id)?.branchId ?? "");
-        return branch ? `c-${branch.doc.color}` : "s-none";
+        return branch ? `c-${view.colors.get(branch.doc.id)}` : "s-none";
       }
       return `s-${sideOf(relations.get(id)?.codes)}`;
     };
@@ -181,6 +181,12 @@ function Loaded({ repo, accounts, onAccount, accountSlot, api, view }: Props & {
     if (narrow() && startId) canvas.current?.focus(startId, { top: 130, bottom: 40 }, 0.72);
     else canvas.current?.fit(narrow() ? { top: 110, bottom: 70 } : { left: 260, top: 80, bottom: 30 }, true);
   }, [ready, startId]);
+
+  const duplicateCount = view.duplicates.size;
+  useEffect(() => {
+    if (duplicateCount)
+      notify(`${duplicateCount} ${duplicateCount === 1 ? "person is" : "people are"} saved in two branches. Open their card to see which, and keep one copy.`);
+  }, [duplicateCount, notify]);
 
   useEffect(() => {
     const intro = setTimeout(() => setIntro(false), 2200);

@@ -59,7 +59,10 @@ export function ProfileCard({ person, open, isBranchTop, splitSize, accessReques
     : person.role === "viewer"
       ? `${person.branchName} · View only · ${ownerFirst} manages it`
       : `${person.branchName} · ${ROLE_TEXT[person.role as "owner" | "editor"]}`;
-  const pillColor = branch ? `c-${branch.doc.color}` : "s-none";
+  const copies = (tree.view.duplicates.get(person.id) ?? [])
+    .filter((id) => id !== person.branchId)
+    .map((id) => tree.view.branches.get(id)?.doc.name ?? "another");
+  const pillColor = branch ? `c-${tree.view.colors.get(branch.doc.id)}` : "s-none";
 
   return (
     <aside className={`${styles.card} comic ${open ? styles.open : ""}`} aria-label={`${person.name} details`} aria-hidden={!open}>
@@ -80,6 +83,12 @@ export function ProfileCard({ person, open, isBranchTop, splitSize, accessReques
           </div>
         </div>
         <RelationBubble person={person} />
+        {copies.length > 0 && (
+          <p className={styles.why} role="note">
+            {first} is also saved in the {copies.join(" and ")} branch. Changes here only update the {person.branchName} copy, so relatives may see different
+            details. Move {first} to trash in one branch to keep a single copy.
+          </p>
+        )}
         {!limited && isUnknown(person.name) && (
           <p className={styles.why}>
             Name not known yet. You can keep adding people around them and fill this in when you find out.{" "}

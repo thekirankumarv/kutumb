@@ -1,5 +1,6 @@
 import { year } from "./dates";
-import type { Branch, BranchLink, Person, Role, Union } from "./types";
+import { PALETTE } from "./mutations";
+import type { Branch, BranchColor, BranchLink, Person, Role, Union } from "./types";
 
 export type Access = "full" | "limited";
 
@@ -24,6 +25,8 @@ export interface TreeView {
   unions: ViewUnion[];
   stubs: Stub[];
   branches: Map<string, Branch>;
+  colors: Map<string, BranchColor>;
+  duplicates: Map<string, string[]>;
 }
 
 const EMPTY_FIELDS = {
@@ -106,7 +109,17 @@ export function buildView(branches: Branch[]): TreeView {
     }
   }
 
-  return { people, unions, stubs, branches: byId };
+  const colors = new Map<string, BranchColor>();
+  for (const b of [...branches].sort((x, y) => x.doc.id.localeCompare(y.doc.id))) {
+    const taken = new Set(colors.values());
+    colors.set(b.doc.id, taken.has(b.doc.color) ? (PALETTE.find((c) => !taken.has(c)) ?? b.doc.color) : b.doc.color);
+  }
+
+  const homes = new Map<string, string[]>();
+  for (const b of branches) for (const p of b.doc.people) if (!p.trashed) homes.set(p.id, [...(homes.get(p.id) ?? []), b.doc.id]);
+  const duplicates = new Map([...homes].filter(([, ids]) => ids.length > 1));
+
+  return { people, unions, stubs, branches: byId, colors, duplicates };
 }
 
 export function familyOf(view: TreeView, id: string) {

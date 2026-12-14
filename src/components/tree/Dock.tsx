@@ -89,7 +89,7 @@ export function Dock({ today, open, onGo, onHighlight }: Props) {
           {[...view.branches.values()].map((b) => (
             <button
               key={b.doc.id}
-              className={`${styles.branch} c-${b.doc.color}`}
+              className={`${styles.branch} c-${view.colors.get(b.doc.id)}`}
               onPointerEnter={() => onHighlight(branchHighlight(view, b.doc.id))}
               onPointerLeave={() => onHighlight(null)}
               onFocus={() => onHighlight(branchHighlight(view, b.doc.id))}

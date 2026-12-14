@@ -1,7 +1,7 @@
 export type Gender = "m" | "f" | "o";
 export type Kind = "human" | "pet";
 export type Role = "owner" | "editor" | "viewer";
-export type BranchColor = "b1" | "b2" | "b3" | "b4" | "b5" | "b6";
+export type BranchColor = "b1" | "b2" | "b3" | "b4" | "b5" | "b6" | "b7" | "b8" | "b9" | "b10" | "b11" | "b12";
 export type Relation = "parent" | "partner" | "child" | "sibling" | "pet";
 
 export interface PersonFields {

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import type { Terms } from "@/lib/model/kinship";
 import { useTree, type ColorBy, type Scope } from "./context";
 import styles from "./Floating.module.css";
@@ -25,8 +26,12 @@ interface Props {
 
 export function ViewControls({ compact, scope, onScope, accounts, accountId, onAccount, onTerms, onColorBy, onBackToMe, keyOpen, onKey }: Props) {
   const { terms, colorBy, persp, me, firstName } = useTree();
+  const [open, setOpen] = useState(false);
   return (
-    <div className={`${styles.controls} ${compact ? styles.compact : ""} comic`}>
+    <div className={`${styles.controls} ${compact ? styles.compact : ""} ${open ? styles.optionsOpen : ""} comic`}>
+      <button className={`${styles.optionsButton} btn sm ghost`} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        {open ? "Hide view options" : "View options"}
+      </button>
       {accounts && onAccount && (
         <div className={styles.row}>
           <label htmlFor="account">Signed in as</label>

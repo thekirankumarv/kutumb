@@ -224,7 +224,8 @@
   transform: translate(-50%, 10px);
 }
 
-.keyButton {
+.keyButton,
+.optionsButton {
   display: none;
 }
 
@@ -234,8 +235,17 @@
     display: none;
   }
 
-  .keyButton {
+  .keyButton,
+  .optionsButton {
     display: inline-flex;
+  }
+
+  .controls:not(.optionsOpen) > .row:not(.persp) {
+    display: none;
+  }
+
+  .controls:not(.optionsOpen) {
+    padding: 6px;
   }
 
   .dock.open {

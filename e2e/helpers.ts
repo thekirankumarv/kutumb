@@ -23,6 +23,7 @@ export async function openPerson(page: Page, name: string) {
 export async function signInAs(page: Page, label: string) {
   const select = page.getByLabel("Signed in as");
   for (let i = 0; i < 3 && !(await select.isVisible()); i++) await page.keyboard.press("Escape");
+  await viewOptions(page);
   await select.selectOption({ label });
   await settle(page);
 }
@@ -32,4 +33,9 @@ export async function openActivity(page: Page, tab: "Changes" | "Approvals" | "T
   if (!(await panel.isVisible())) await page.getByRole("button", { name: /^Activity/ }).click();
   await panel.getByRole("button", { name: new RegExp(`^${tab}`) }).click();
   return panel;
+}
+
+export async function viewOptions(page: Page) {
+  const toggle = page.getByRole("button", { name: "View options" });
+  if (await toggle.isVisible()) await toggle.click();
 }

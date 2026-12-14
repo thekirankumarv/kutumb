@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openActivity, openDemo, openPerson, signInAs } from "./helpers";
+import { openActivity, openDemo, openPerson, signInAs, viewOptions } from "./helpers";
 
 test.describe("landing", () => {
   test("introduces the product and opens the demo", async ({ page }) => {
@@ -152,6 +152,7 @@ test.describe("demo tree", () => {
   });
 
   test("shows relation names in Kannada", async ({ page }) => {
+    await viewOptions(page);
     await page.getByRole("button", { name: "Kannada" }).click();
     const card = await openPerson(page, "Riya Verma");
     await expect(card.getByTestId("relation")).toContainText("Maavana magalu");

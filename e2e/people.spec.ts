@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openDemo, openPerson } from "./helpers";
+import { openDemo, openPerson, viewOptions } from "./helpers";
 
 test.describe("adding and editing people", () => {
   test.beforeEach(async ({ page }) => openDemo(page));
@@ -41,6 +41,7 @@ test.describe("adding and editing people", () => {
   });
 
   test("shows relation names in English by default", async ({ page }) => {
+    await viewOptions(page);
     await expect(page.getByRole("button", { name: "English" })).toHaveAttribute("aria-pressed", "true");
   });
 });

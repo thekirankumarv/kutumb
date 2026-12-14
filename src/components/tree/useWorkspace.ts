@@ -195,19 +195,24 @@ export function useWorkspace(repo: Repository) {
         if (!clean) throw new MutationError("Give the branch a name.");
         const old = data!.branches.find((b) => b.doc.id === branchId)!;
         if (old.role !== "owner") throw new MutationError("Only the owner can rename this branch.");
-        const docs = [await repo.update(branchId, (doc) => noted({ ...doc, name: clean }, by, `renamed the ${doc.name} branch to ${clean}`))];
-        await repo.rename?.(branchId, clean);
-        for (const b of data!.branches) {
-          if (b.doc.id === branchId || b.role === "viewer") continue;
-          if (!b.doc.refs.some((r) => r.branchId === branchId) && !b.doc.links.some((l) => l.branchId === branchId)) continue;
-          docs.push(
-            await repo.update(b.doc.id, (doc) => ({
+        const others = data!.branches.filter(
+          (b) =>
+            b.doc.id !== branchId &&
+            b.role !== "viewer" &&
+            (b.doc.refs.some((r) => r.branchId === branchId) || b.doc.links.some((l) => l.branchId === branchId)),
+        );
+        const [own, , ...rest] = await Promise.all([
+          repo.update(branchId, (doc) => noted({ ...doc, name: clean }, by, `renamed the ${doc.name} branch to ${clean}`)),
+          repo.rename?.(branchId, clean),
+          ...others.map((b) =>
+            repo.update(b.doc.id, (doc) => ({
               ...doc,
               refs: doc.refs.map((r) => (r.branchId === branchId ? { ...r, branchName: clean } : r)),
               links: doc.links.map((l) => (l.branchId === branchId ? { ...l, branchName: clean } : l)),
             })),
-          );
-        }
+          ),
+        ]);
+        const docs = [own, ...rest] as BranchDoc[];
         const byId = new Map(docs.map((d) => [d.id, d]));
         setData((d) => d && { ...d, branches: d.branches.map((b) => (byId.has(b.doc.id) ? { ...b, doc: byId.get(b.doc.id)! } : b)) });
       }),

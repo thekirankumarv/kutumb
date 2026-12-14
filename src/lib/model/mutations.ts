@@ -405,7 +405,7 @@ export function hideSet(doc: BranchDoc, rootId: string, below: boolean, keep: Se
   return out;
 }
 
-const PALETTE: BranchColor[] = ["b1", "b2", "b3", "b4", "b5", "b6"];
+export const PALETTE: BranchColor[] = ["b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8", "b9", "b10", "b11", "b12"];
 export function nextColor(used: BranchColor[]): BranchColor {
   return PALETTE.find((c) => !used.includes(c)) ?? PALETTE[used.length % PALETTE.length];
 }
