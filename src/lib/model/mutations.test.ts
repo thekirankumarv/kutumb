@@ -145,6 +145,8 @@ describe("branches", () => {
       color: "b3",
     });
     expect(doc.name).toBe("Iyer family");
+    expect(familyName("Ravi Kumar S")).toBe("Ravi’s family");
+    expect(familyName("Ravi Kumar. S.")).toBe("Ravi’s family");
     expect(doc.unions[0].children).toEqual(["priya"]);
     expect(doc.refs[0]).toMatchObject({ id: "priya", branchId: "sharma" });
   });

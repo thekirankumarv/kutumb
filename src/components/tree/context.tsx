@@ -43,3 +43,6 @@ export const nameWords = (name: string) => {
 };
 
 export const firstNameOf = (name: string) => nameWords(name)[0] ?? name;
+
+export const UNKNOWN = "Unknown";
+export const isUnknown = (name: string) => /^(unknown|\?+)$/i.test(name.trim());

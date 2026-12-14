@@ -135,6 +135,37 @@ test.describe("demo tree", () => {
     await expect(card.getByTestId("relation")).not.toContainText("Not linked");
   });
 
+  test("adds someone whose name is unknown and keeps going below them", async ({ page }) => {
+    let card = await openPerson(page, "Meena Sharma");
+    await card.getByRole("button", { name: /Child$/ }).click();
+    await page
+      .getByRole("dialog", { name: /Add Meena’s child/ })
+      .getByRole("button", { name: "Add to tree" })
+      .click();
+    card = page.getByRole("complementary", { name: "Unknown details" });
+    await expect(card).toContainText("Name not known yet");
+    await card.getByRole("button", { name: /Child$/ }).click();
+    const form = page.getByRole("dialog", { name: /Add Unknown’s child/ });
+    await form.getByLabel("Full name").fill("Tara Sharma");
+    await form.getByRole("button", { name: "Add to tree" }).click();
+    await expect(page.getByRole("complementary", { name: "Tara Sharma details" }).getByTestId("relation")).not.toContainText("Not linked");
+  });
+
+  test("shows relation names in Kannada", async ({ page }) => {
+    await page.getByRole("button", { name: "Kannada" }).click();
+    const card = await openPerson(page, "Riya Verma");
+    await expect(card.getByTestId("relation")).toContainText("Maavana magalu");
+  });
+
+  test("owners rename a branch", async ({ page }) => {
+    await page.getByRole("button", { name: "Share", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: /Share/ });
+    await dialog.getByRole("button", { name: "Rename branch" }).click();
+    await dialog.getByLabel("Branch name").fill("Arjun’s family");
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog.getByRole("heading", { name: "Share the Arjun’s family branch" })).toBeVisible();
+  });
+
   test("changes birth order between siblings", async ({ page }) => {
     const card = await openPerson(page, "Arjun Sharma");
     await expect(card).toContainText("2nd of 3");

@@ -125,6 +125,7 @@ function Loaded({ repo, accounts, onAccount, accountSlot, api, view }: Props & {
   const [audience, setAudience] = useState<number | null>(null);
   const [search, setSearch] = useState(false);
   const [legendHighlight, setLegendHighlight] = useState<Highlight | null>(null);
+  const [keyOpen, setKeyOpen] = useState(false);
   const [intro, setIntro] = useState(true);
   const [hint, setHint] = useState(true);
   const [today] = useState(() => new Date());
@@ -477,8 +478,10 @@ function Loaded({ repo, accounts, onAccount, accountSlot, api, view }: Props & {
               onTerms={setTerms}
               onColorBy={setColorBy}
               onBackToMe={() => setPersp(data.me)}
+              keyOpen={keyOpen}
+              onKey={() => setKeyOpen((o) => !o)}
             />
-            <Dock today={today} onGo={focusOn} onHighlight={setLegendHighlight} />
+            <Dock today={today} open={keyOpen} onGo={focusOn} onHighlight={setLegendHighlight} />
             <div className={`${floating.zoom} comic`}>
               <button onClick={() => canvas.current?.zoomBy(1.3)} aria-label="Zoom in">
                 +

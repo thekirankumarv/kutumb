@@ -6,7 +6,7 @@ import { precisionOf, type DobPrecision } from "@/lib/model/dates";
 import { BLANK_FIELDS, familyName } from "@/lib/model/mutations";
 import type { Gender, PersonFields, Relation } from "@/lib/model/types";
 import type { ViewPerson } from "@/lib/model/view";
-import { firstNameOf } from "./context";
+import { firstNameOf, UNKNOWN } from "./context";
 import { Dialog } from "./Dialog";
 import styles from "./PersonForm.module.css";
 
@@ -68,7 +68,7 @@ export function PersonForm({ form, busy, onSubmit, onClose }: Props) {
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fields.name.trim()) {
+    if (!fields.name.trim() && (form.mode !== "add" || isPet)) {
       setError("Enter a name first.");
       return;
     }
@@ -84,7 +84,7 @@ export function PersonForm({ form, busy, onSubmit, onClose }: Props) {
       setError("The date of passing can’t be before the date of birth.");
       return;
     }
-    onSubmit({ ...fields, name: fields.name.trim(), shortName: fields.shortName?.trim() ?? "" }, newBranch);
+    onSubmit({ ...fields, name: fields.name.trim() || UNKNOWN, shortName: fields.shortName?.trim() ?? "" }, newBranch);
   };
 
   const onPhoto = async (file: File | undefined) => {
@@ -105,6 +105,11 @@ export function PersonForm({ form, busy, onSubmit, onClose }: Props) {
           <label className={`field ${styles.full}`}>
             Full name
             <input autoFocus value={fields.name} onChange={(e) => set("name", e.target.value)} placeholder={isPet ? "e.g. Mishti" : "e.g. Kavya Sharma"} />
+            {form.mode === "add" && !isPet && (
+              <small className={styles.optional}>
+                Don’t know their name yet? Leave it blank. They show as “Unknown” and you can keep adding people below them.
+              </small>
+            )}
           </label>
           <label className={`field ${styles.full}`}>
             <span>

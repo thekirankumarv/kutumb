@@ -11,6 +11,8 @@ export interface Repository {
   load(): Promise<WorkspaceData>;
   update(branchId: string, change: (doc: BranchDoc) => BranchDoc): Promise<BranchDoc>;
   createBranch(build: (id: string) => BranchDoc, copyAccessFrom?: string): Promise<Branch>;
+  discard(branchId: string): Promise<void>;
+  rename?(branchId: string, name: string): Promise<void>;
   setMe(personId: string): Promise<void>;
   members(branchId: string): Promise<Member[]>;
   nonMembers?(branchId: string): Promise<Member[]>;

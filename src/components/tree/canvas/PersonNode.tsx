@@ -3,7 +3,7 @@
 import { memo } from "react";
 import { isDeceased, year } from "@/lib/model/dates";
 import type { ViewPerson } from "@/lib/model/view";
-import { firstNameOf, nameWords } from "../context";
+import { firstNameOf, isUnknown, nameWords } from "../context";
 import styles from "./Canvas.module.css";
 
 interface Props {
@@ -22,12 +22,14 @@ interface Props {
 const initials = (p: ViewPerson) =>
   p.kind === "pet"
     ? "🐾"
-    : (p.shortName || nameWords(p.name).join(" "))
-        .split(/\s+/)
-        .map((w) => w[0])
-        .slice(0, 2)
-        .join("")
-        .toUpperCase();
+    : isUnknown(p.name)
+      ? "?"
+      : (p.shortName || nameWords(p.name).join(" "))
+          .split(/\s+/)
+          .map((w) => w[0])
+          .slice(0, 2)
+          .join("")
+          .toUpperCase();
 
 function PersonNodeBase({ person, x, y, label, ariaLabel, color, isMe, selected, lit, delay }: Props) {
   const limited = person.access === "limited";
@@ -38,6 +40,7 @@ function PersonNodeBase({ person, x, y, label, ariaLabel, color, isMe, selected,
     isDeceased(person) ? styles.gone : "",
     person.kind === "pet" ? styles.pet : "",
     limited ? styles.limited : "",
+    isUnknown(person.name) ? styles.unknown : "",
     isMe ? styles.me : "",
     selected ? styles.selected : "",
     lit ? styles.lit : "",

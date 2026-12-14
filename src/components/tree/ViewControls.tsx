@@ -17,9 +17,11 @@ interface Props {
   onTerms(terms: Terms): void;
   onColorBy(colorBy: ColorBy): void;
   onBackToMe(): void;
+  keyOpen: boolean;
+  onKey(): void;
 }
 
-export function ViewControls({ compact, accounts, accountId, onAccount, onTerms, onColorBy, onBackToMe }: Props) {
+export function ViewControls({ compact, accounts, accountId, onAccount, onTerms, onColorBy, onBackToMe, keyOpen, onKey }: Props) {
   const { terms, colorBy, persp, me, firstName } = useTree();
   return (
     <div className={`${styles.controls} ${compact ? styles.compact : ""} comic`}>
@@ -44,6 +46,9 @@ export function ViewControls({ compact, accounts, accountId, onAccount, onTerms,
           <button aria-pressed={terms === "desi"} onClick={() => onTerms("desi")}>
             Hindi
           </button>
+          <button aria-pressed={terms === "kn"} onClick={() => onTerms("kn")}>
+            Kannada
+          </button>
           <button aria-pressed={terms === "en"} onClick={() => onTerms("en")}>
             English
           </button>
@@ -57,6 +62,9 @@ export function ViewControls({ compact, accounts, accountId, onAccount, onTerms,
             Branch
           </button>
         </div>
+        <button className={`${styles.keyButton} btn sm`} aria-expanded={keyOpen} onClick={onKey}>
+          {keyOpen ? "Hide key" : colorBy === "side" ? "What colours mean" : "Show branches"}
+        </button>
       </div>
       {persp && me && persp !== me && (
         <div className={`${styles.row} ${styles.persp}`}>

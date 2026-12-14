@@ -58,7 +58,23 @@ suite("kinship", () => {
     expect(describe("", "en").label).toBe("You");
   });
 
+  it("names distant relatives and speaks Kannada", () => {
+    expect(describe("MMB", "en").label).toBe("Grandmother’s brother");
+    expect(describe("MMB", "en").term).toBe("Grand-uncle");
+    expect(describe("MMBD", "en").label).toBe("Mother’s cousin");
+    expect(describe("MMBDD", "en").label).toBe("Second cousin");
+    expect(describe("MMBDH", "en").label).toBe("Mother’s cousin’s husband");
+    expect(describe("FBSS", "en").label).toBe("Cousin’s son");
+    expect(describe("BSS", "en").term).toBe("Grand-nephew");
+    expect(describe("FF", "kn").label).toBe("Ajja");
+    expect(describe("MB", "kn").label).toBe("Maava");
+    expect(describe("MB", "kn").term).toBe("Uncle");
+    expect(describe("MBWF", "kn").label).toBe("Atte’s father");
+  });
+
   it("classifies sides from the first step", () => {
+    expect(sideOf("BWF")).toBe("inl");
+    expect(sideOf("MZH")).toBe("mat");
     expect(sideOf("FF")).toBe("pat");
     expect(sideOf("MB")).toBe("mat");
     expect(sideOf("WF")).toBe("inl");

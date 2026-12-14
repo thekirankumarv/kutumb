@@ -120,6 +120,17 @@ export class DriveRepository implements Repository {
     return next;
   }
 
+  async discard(branchId: string) {
+    await this.client.send("PATCH", `/files/${branchId}`, { trashed: true });
+    this.files.delete(branchId);
+  }
+
+  async rename(branchId: string, name: string) {
+    await this.client.send("PATCH", `/files/${branchId}`, { name: `${name}.kutumb.json` });
+    const file = this.files.get(branchId);
+    if (file) this.files.set(branchId, { ...file, name: `${name}.kutumb.json` });
+  }
+
   private async folder() {
     const { files } = await this.client.get<{ files: { id: string }[] }>("/files", { q: FOLDER_QUERY, fields: "files(id)" });
     if (files[0]) return files[0].id;

@@ -66,10 +66,10 @@ export function RelationFinder({ from, to, result, onChange, onGo, onClose }: Pr
             <span>
               {b.name} is {firstNameOf(a.name)}’s
             </span>
-            <strong>{terms === "desi" && d.desi ? d.desi : d.term}</strong>
+            <strong>{terms !== "en" && d.desi ? d.desi : d.term}</strong>
             <span>
               {d.chain.charAt(0).toUpperCase() + d.chain.slice(1)}
-              {d.desi ? ` · ${terms === "desi" ? d.term : d.desi}` : ""}
+              {d.desi ? ` · ${terms !== "en" ? d.term : d.desi}` : ""}
             </span>
           </div>
           <div className={styles.steps}>

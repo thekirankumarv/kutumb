@@ -77,6 +77,12 @@ export class DemoRepository implements Repository {
     return this.branch(doc.id);
   }
 
+  async discard(branchId: string) {
+    this.store.docs.delete(branchId);
+    this.store.owners.delete(branchId);
+    for (const account of this.store.accounts) delete account.access[branchId];
+  }
+
   async setMe() {}
 
   async members(branchId: string): Promise<Member[]> {

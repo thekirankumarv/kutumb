@@ -412,5 +412,7 @@ export function nextColor(used: BranchColor[]): BranchColor {
 
 export const familyName = (fullName: string) => {
   const parts = fullName.trim().split(/\s+/);
-  return `${parts.length > 1 ? parts[parts.length - 1] : parts[0]} family`;
+  const last = parts[parts.length - 1].replace(/\.$/, "");
+  if (parts.length === 1) return `${parts[0]} family`;
+  return last.length > 2 ? `${last} family` : `${parts[0]}’s family`;
 };

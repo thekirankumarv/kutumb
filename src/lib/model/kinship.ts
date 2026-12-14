@@ -1,7 +1,7 @@
 import { childLinkId, partnerLinkId, petLinkId, type TreeView } from "./view";
 
 export type Step = "F" | "M" | "A" | "S" | "D" | "C" | "B" | "Z" | "G" | "H" | "W" | "E" | "T" | "O";
-export type Terms = "desi" | "en";
+export type Terms = "desi" | "kn" | "en";
 export type Side = "pat" | "mat" | "inl" | "core" | "none";
 
 export interface PathResult {
@@ -9,70 +9,70 @@ export interface PathResult {
   path: string[];
 }
 
-const KIN: Record<string, [string, string]> = {
-  F: ["Father", "Papa"],
-  M: ["Mother", "Maa"],
-  B: ["Brother", "Bhai"],
-  Z: ["Sister", "Behen"],
-  S: ["Son", "Beta"],
-  D: ["Daughter", "Beti"],
-  H: ["Husband", "Pati"],
-  W: ["Wife", "Patni"],
-  T: ["Pet", "Paltu"],
-  FF: ["Grandfather", "Dada"],
-  FM: ["Grandmother", "Dadi"],
-  MF: ["Grandfather", "Nana"],
-  MM: ["Grandmother", "Nani"],
-  FFF: ["Great-grandfather", "Pardada"],
-  FFM: ["Great-grandmother", "Pardadi"],
-  FMF: ["Great-grandfather", "Pardada"],
-  FMM: ["Great-grandmother", "Pardadi"],
-  MFF: ["Great-grandfather", "Parnana"],
-  MFM: ["Great-grandmother", "Parnani"],
-  MMF: ["Great-grandfather", "Parnana"],
-  MMM: ["Great-grandmother", "Parnani"],
-  FB: ["Uncle", "Chacha"],
-  FZ: ["Aunt", "Bua"],
-  MB: ["Uncle", "Mama"],
-  MZ: ["Aunt", "Mausi"],
-  FBW: ["Aunt", "Chachi"],
-  FZH: ["Uncle", "Fufa"],
-  MBW: ["Aunt", "Mami"],
-  MZH: ["Uncle", "Mausa"],
-  FBS: ["Cousin", "Chachera bhai"],
-  FBD: ["Cousin", "Chacheri behen"],
-  FZS: ["Cousin", "Phuphera bhai"],
-  FZD: ["Cousin", "Phupheri behen"],
-  MBS: ["Cousin", "Mamera bhai"],
-  MBD: ["Cousin", "Mameri behen"],
-  MZS: ["Cousin", "Mausera bhai"],
-  MZD: ["Cousin", "Mauseri behen"],
-  BW: ["Sister-in-law", "Bhabhi"],
-  ZH: ["Brother-in-law", "Jija"],
-  WF: ["Father-in-law", "Sasur"],
-  WM: ["Mother-in-law", "Saas"],
-  HF: ["Father-in-law", "Sasur"],
-  HM: ["Mother-in-law", "Saas"],
-  WB: ["Brother-in-law", "Saala"],
-  WZ: ["Sister-in-law", "Saali"],
-  HB: ["Brother-in-law", "Devar"],
-  HZ: ["Sister-in-law", "Nanad"],
-  SW: ["Daughter-in-law", "Bahu"],
-  DH: ["Son-in-law", "Damad"],
-  SS: ["Grandson", "Pota"],
-  SD: ["Granddaughter", "Poti"],
-  DS: ["Grandson", "Nati"],
-  DD: ["Granddaughter", "Natin"],
-  BS: ["Nephew", "Bhatija"],
-  BD: ["Niece", "Bhatiji"],
-  ZS: ["Nephew", "Bhanja"],
-  ZD: ["Niece", "Bhanji"],
-  SSS: ["Great-grandson", "Parpota"],
-  SSD: ["Great-granddaughter", "Parpoti"],
-  SWF: ["Co-father-in-law", "Samdhi"],
-  SWM: ["Co-mother-in-law", "Samdhan"],
-  DHF: ["Co-father-in-law", "Samdhi"],
-  DHM: ["Co-mother-in-law", "Samdhan"],
+const KIN: Record<string, [string, string, string]> = {
+  F: ["Father", "Papa", "Appa"],
+  M: ["Mother", "Maa", "Amma"],
+  B: ["Brother", "Bhai", "Anna / Tamma"],
+  Z: ["Sister", "Behen", "Akka / Tangi"],
+  S: ["Son", "Beta", "Maga"],
+  D: ["Daughter", "Beti", "Magalu"],
+  H: ["Husband", "Pati", "Ganda"],
+  W: ["Wife", "Patni", "Hendati"],
+  T: ["Pet", "Paltu", "Saaku prani"],
+  FF: ["Grandfather", "Dada", "Ajja"],
+  FM: ["Grandmother", "Dadi", "Ajji"],
+  MF: ["Grandfather", "Nana", "Ajja"],
+  MM: ["Grandmother", "Nani", "Ajji"],
+  FFF: ["Great-grandfather", "Pardada", "Muttajja"],
+  FFM: ["Great-grandmother", "Pardadi", "Muttajji"],
+  FMF: ["Great-grandfather", "Pardada", "Muttajja"],
+  FMM: ["Great-grandmother", "Pardadi", "Muttajji"],
+  MFF: ["Great-grandfather", "Parnana", "Muttajja"],
+  MFM: ["Great-grandmother", "Parnani", "Muttajji"],
+  MMF: ["Great-grandfather", "Parnana", "Muttajja"],
+  MMM: ["Great-grandmother", "Parnani", "Muttajji"],
+  FB: ["Uncle", "Chacha", "Doddappa / Chikkappa"],
+  FZ: ["Aunt", "Bua", "Atte"],
+  MB: ["Uncle", "Mama", "Maava"],
+  MZ: ["Aunt", "Mausi", "Doddamma / Chikkamma"],
+  FBW: ["Aunt", "Chachi", "Doddamma / Chikkamma"],
+  FZH: ["Uncle", "Fufa", "Maava"],
+  MBW: ["Aunt", "Mami", "Atte"],
+  MZH: ["Uncle", "Mausa", "Doddappa / Chikkappa"],
+  FBS: ["Cousin", "Chachera bhai", "Anna / Tamma"],
+  FBD: ["Cousin", "Chacheri behen", "Akka / Tangi"],
+  FZS: ["Cousin", "Phuphera bhai", "Bhava / Maiduna"],
+  FZD: ["Cousin", "Phupheri behen", "Atte magalu"],
+  MBS: ["Cousin", "Mamera bhai", "Bhava / Maiduna"],
+  MBD: ["Cousin", "Mameri behen", "Maavana magalu"],
+  MZS: ["Cousin", "Mausera bhai", "Anna / Tamma"],
+  MZD: ["Cousin", "Mauseri behen", "Akka / Tangi"],
+  BW: ["Sister-in-law", "Bhabhi", "Attige / Naadini"],
+  ZH: ["Brother-in-law", "Jija", "Bhava / Maiduna"],
+  WF: ["Father-in-law", "Sasur", "Maava"],
+  WM: ["Mother-in-law", "Saas", "Atte"],
+  HF: ["Father-in-law", "Sasur", "Maava"],
+  HM: ["Mother-in-law", "Saas", "Atte"],
+  WB: ["Brother-in-law", "Saala", "Bhava / Maiduna"],
+  WZ: ["Sister-in-law", "Saali", "Attige / Naadini"],
+  HB: ["Brother-in-law", "Devar", "Bhava / Maiduna"],
+  HZ: ["Sister-in-law", "Nanad", "Attige / Naadini"],
+  SW: ["Daughter-in-law", "Bahu", "Sose"],
+  DH: ["Son-in-law", "Damad", "Aliya"],
+  SS: ["Grandson", "Pota", "Mommaga"],
+  SD: ["Granddaughter", "Poti", "Mommagalu"],
+  DS: ["Grandson", "Nati", "Mommaga"],
+  DD: ["Granddaughter", "Natin", "Mommagalu"],
+  BS: ["Nephew", "Bhatija", "Sodarana maga"],
+  BD: ["Niece", "Bhatiji", "Sodarana magalu"],
+  ZS: ["Nephew", "Bhanja", "Aliya"],
+  ZD: ["Niece", "Bhanji", "Sodariya magalu"],
+  SSS: ["Great-grandson", "Parpota", "Marimommaga"],
+  SSD: ["Great-granddaughter", "Parpoti", "Marimommagalu"],
+  SWF: ["Co-father-in-law", "Samdhi", "Beegaru"],
+  SWM: ["Co-mother-in-law", "Samdhan", "Beegati"],
+  DHF: ["Co-father-in-law", "Samdhi", "Beegaru"],
+  DHM: ["Co-mother-in-law", "Samdhan", "Beegati"],
 };
 
 export const STEP_WORD: Record<Step, string> = {
@@ -139,17 +139,44 @@ export interface Description {
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+const ORD = ["", "", "Second", "Third", "Fourth", "Fifth"];
+const gendered = (step: string, m: string, f: string) => ("FBS".includes(step) ? m : "MZD".includes(step) ? f : `${m}/${f.toLowerCase()}`);
+
+function generic(codes: string): string | null {
+  const spouse = "HWE".includes(codes[codes.length - 1]) ? codes[codes.length - 1] : "";
+  const core = spouse ? codes.slice(0, -1) : codes;
+  const m = /^([FMA]*)([BZG]?)([SDC]*)$/.exec(core);
+  if (!m || !m[2]) return null;
+  const up = m[1].length;
+  const down = m[3].length;
+  const last = core[core.length - 1];
+  const greats = (n: number) => "Great-".repeat(Math.max(0, n));
+  let word: string;
+  if (up === 0) word = down === 1 ? gendered(last, "Nephew", "Niece") : `${greats(down - 2)}Grand-${gendered(last, "nephew", "niece")}`;
+  else if (down === 0) word = up === 1 ? gendered(last, "Uncle", "Aunt") : `${greats(up - 2)}Grand-${gendered(last, "uncle", "aunt")}`;
+  else {
+    const degree = Math.min(up, down);
+    if (degree >= ORD.length) return null;
+    const cousin = degree === 1 ? "Cousin" : `${ORD[degree]} cousin`;
+    if (up === down) word = cousin;
+    else if (up > down) word = `${KIN[core.slice(0, up - down)]?.[0] ?? "Relative"}’s ${cousin.toLowerCase()}`;
+    else word = `${cousin}’s ${down - up === 1 ? "child" : `${greats(down - up - 2)}grandchild`}`;
+  }
+  return spouse ? `${word}’s ${STEP_WORD[spouse as Step]}` : word;
+}
+
 export function describe(codes: string | undefined, terms: Terms): Description {
   if (codes === undefined) return { label: "Not linked", term: "Not linked yet", desi: "", chain: "" };
   if (codes === "") return { label: "You", term: "You", desi: "", chain: "" };
+  const lang = terms === "kn" ? 2 : 1;
   const known = KIN[codes];
   const chain = [...codes].map((c) => STEP_WORD[c as Step]).join("’s ");
-  const term = known ? known[0] : capitalize(chain);
-  const desi = known ? known[1] : "";
-  if (known) return { label: terms === "desi" ? desi : term, term, desi, chain };
+  const term = known ? known[0] : (generic(codes) ?? capitalize(chain));
+  const desi = known ? known[lang] : "";
+  if (known) return { label: terms === "en" ? term : desi, term, desi, chain };
   const prefix = KIN[codes.slice(0, -1)];
   const last = STEP_WORD[codes[codes.length - 1] as Step];
-  const label = prefix ? `${terms === "desi" ? prefix[1] : prefix[0]}’s ${last}` : codes.length <= 2 ? capitalize(chain) : "Relative";
+  const label = prefix ? `${terms === "en" ? prefix[0] : prefix[lang]}’s ${last}` : term !== capitalize(chain) || codes.length <= 2 ? term : "Relative";
   return { label, term, desi, chain };
 }
 
@@ -158,7 +185,7 @@ export function sideOf(codes: string | undefined): Side {
   const first = codes[0];
   if (first === "F") return "pat";
   if (first === "M") return "mat";
-  if (first === "H" || first === "W" || first === "E") return "inl";
+  if (/[HWE]/.test(codes)) return "inl";
   return "core";
 }
 

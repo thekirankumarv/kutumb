@@ -10,11 +10,12 @@ import styles from "./Floating.module.css";
 
 interface Props {
   today: Date;
+  open: boolean;
   onGo(id: string): void;
   onHighlight(h: Highlight | null): void;
 }
 
-export function Dock({ today, onGo, onHighlight }: Props) {
+export function Dock({ today, open, onGo, onHighlight }: Props) {
   const { view, colorBy, persp, me, firstName } = useTree();
 
   const upcoming = useMemo(
@@ -30,7 +31,7 @@ export function Dock({ today, onGo, onHighlight }: Props) {
   const side = persp === me ? "Your" : `${firstName(persp ?? "")}’s`;
 
   return (
-    <div className={styles.dock}>
+    <div className={`${styles.dock} ${open ? styles.open : ""}`}>
       {upcoming.length > 0 && (
         <div className={`${styles.birthdays} comic`}>
           <h4 className="label">Coming up</h4>

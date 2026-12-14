@@ -5,7 +5,7 @@ import { ageOn, formatDate, isDeceased, precisionOf, year } from "@/lib/model/da
 import type { Relation } from "@/lib/model/types";
 import { childOrder, familyOf, type ViewPerson } from "@/lib/model/view";
 import { Avatar } from "./Avatar";
-import { firstNameOf, useTree } from "./context";
+import { firstNameOf, isUnknown, useTree } from "./context";
 import styles from "./ProfileCard.module.css";
 
 export type CardAction =
@@ -80,6 +80,16 @@ export function ProfileCard({ person, open, isBranchTop, splitSize, accessReques
           </div>
         </div>
         <RelationBubble person={person} />
+        {!limited && isUnknown(person.name) && (
+          <p className={styles.why}>
+            Name not known yet. You can keep adding people around them and fill this in when you find out.{" "}
+            {canEdit && (
+              <button className="btn sm primary" onClick={() => onAction({ type: "edit" })}>
+                Fill in details
+              </button>
+            )}
+          </p>
+        )}
         {limited ? (
           <>
             <p className={styles.why}>
@@ -259,8 +269,8 @@ function RelationBubble({ person }: { person: ViewPerson }) {
       ? `${first}’s family group isn’t joined to ${self ? "yours" : `${who}’s`}. Add the relative who connects the two, such as a shared parent or a marriage, and the relation will show here.`
       : `${first} isn’t connected to anyone yet. Use “Add to ${first}’s family” below to add a parent, partner or child, or add ${first} from a relative’s card instead.`;
   } else {
-    headline = terms === "desi" && d.desi ? d.desi : d.term;
-    const other = d.desi ? ` · ${terms === "desi" ? d.term : d.desi}` : "";
+    headline = terms !== "en" && d.desi ? d.desi : d.term;
+    const other = d.desi ? ` · ${terms !== "en" ? d.term : d.desi}` : "";
     sub = `${self ? "Your" : `${who}’s`} ${d.chain}${other}`;
   }
   const color = colorBy === "branch" ? colorOf(person.id) : `s-${sideOf(person.id)}`;

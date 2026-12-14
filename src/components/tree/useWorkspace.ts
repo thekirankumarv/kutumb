@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   addLink,
   addRelative,
@@ -22,6 +22,8 @@ import {
 import { FIELD_LABELS, type BranchDoc, type Invite, type PersonFields, type Relation, type Suggestion, type WorkspaceData } from "@/lib/model/types";
 import { buildView, type ViewPerson, type ViewUnion } from "@/lib/model/view";
 import type { Repository } from "@/lib/repo/types";
+
+const firstName = (name: string) => name.trim().split(/\s+/)[0];
 
 export const errorMessage = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
 
@@ -151,21 +153,64 @@ export function useWorkspace(repo: Repository) {
     [repo, putDoc, track],
   );
 
+  const splitting = useRef(false);
   const split = useCallback(
-    async (person: ViewPerson) =>
+    async (person: ViewPerson) => {
+      if (splitting.current) throw new MutationError("Still making that branch. Give it a moment.");
+      splitting.current = true;
+      try {
+        return await track(async () => {
+          const source = data!.branches.find((b) => b.doc.id === person.branchId)!;
+          if (!source.doc.people.some((p) => p.id === person.id && !p.trashed))
+            throw new MutationError(`${person.name} is already in another branch. Reload to see the latest tree.`);
+          const name = `${firstName(person.name)}’s family`;
+          const color = nextColor(data!.branches.map((b) => b.doc.color));
+          const created = await repo.createBranch(
+            (id) => noted(splitBranch(source.doc, person.id, { id, name, color }).created, by, `made ${name} its own branch`),
+            source.doc.id,
+          );
+          let updated: BranchDoc;
+          try {
+            updated = await repo.update(source.doc.id, (doc) => {
+              if (!doc.people.some((p) => p.id === person.id && !p.trashed)) throw new MutationError(`${person.name} was already moved to another branch.`);
+              return noted(splitBranch(doc, person.id, { id: created.doc.id, name, color }).source, by, `moved ${name} into its own branch`);
+            });
+          } catch (e) {
+            await repo.discard(created.doc.id).catch(() => {});
+            throw e;
+          }
+          setData((d) => d && { ...d, branches: [...d.branches.map((b) => (b.doc.id === updated.id ? { ...b, doc: updated } : b)), created] });
+          return created.doc.id;
+        });
+      } finally {
+        splitting.current = false;
+      }
+    },
+    [data, repo, by, track],
+  );
+
+  const renameBranch = useCallback(
+    async (branchId: string, name: string) =>
       track(async () => {
-        const source = data!.branches.find((b) => b.doc.id === person.branchId)!;
-        const name = `${person.name.split(" ")[0]}’s family`;
-        const color = nextColor(data!.branches.map((b) => b.doc.color));
-        const created = await repo.createBranch(
-          (id) => noted(splitBranch(source.doc, person.id, { id, name, color }).created, by, `made ${name} its own branch`),
-          source.doc.id,
-        );
-        const updated = await repo.update(source.doc.id, (doc) =>
-          noted(splitBranch(doc, person.id, { id: created.doc.id, name, color }).source, by, `moved ${name} into its own branch`),
-        );
-        setData((d) => d && { ...d, branches: [...d.branches.map((b) => (b.doc.id === updated.id ? { ...b, doc: updated } : b)), created] });
-        return created.doc.id;
+        const clean = name.trim().replace(/\s+/g, " ");
+        if (!clean) throw new MutationError("Give the branch a name.");
+        const old = data!.branches.find((b) => b.doc.id === branchId)!;
+        if (old.role !== "owner") throw new MutationError("Only the owner can rename this branch.");
+        const docs = [await repo.update(branchId, (doc) => noted({ ...doc, name: clean }, by, `renamed the ${doc.name} branch to ${clean}`))];
+        await repo.rename?.(branchId, clean);
+        for (const b of data!.branches) {
+          if (b.doc.id === branchId || b.role === "viewer") continue;
+          if (!b.doc.refs.some((r) => r.branchId === branchId) && !b.doc.links.some((l) => l.branchId === branchId)) continue;
+          docs.push(
+            await repo.update(b.doc.id, (doc) => ({
+              ...doc,
+              refs: doc.refs.map((r) => (r.branchId === branchId ? { ...r, branchName: clean } : r)),
+              links: doc.links.map((l) => (l.branchId === branchId ? { ...l, branchName: clean } : l)),
+            })),
+          );
+        }
+        const byId = new Map(docs.map((d) => [d.id, d]));
+        setData((d) => d && { ...d, branches: d.branches.map((b) => (byId.has(b.doc.id) ? { ...b, doc: byId.get(b.doc.id)! } : b)) });
       }),
     [data, repo, by, track],
   );
@@ -180,7 +225,7 @@ export function useWorkspace(repo: Repository) {
       track(async () => {
         const source = data!.branches.find((b) => b.doc.id === person.branchId);
         if (!source || source.role !== "owner") throw new MutationError(`Only the owner of the ${person.branchName} branch can hide people in it.`);
-        const name = `Private · ${person.name.split(" ")[0]}`;
+        const name = `Private · ${firstName(person.name)}`;
         const color = nextColor(data!.branches.map((b) => b.doc.color));
         const count = `${ids.size} ${ids.size === 1 ? "person" : "people"}`;
         const created = await repo.createBranch((id) => noted(carveBranch(source.doc, ids, { id, name, color }, true).created, by, `kept ${count} private`));
@@ -233,6 +278,7 @@ export function useWorkspace(repo: Repository) {
     restore,
     undoEntry,
     split,
+    renameBranch,
     approve,
     reorderChildren,
     makePrivate,

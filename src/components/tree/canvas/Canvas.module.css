@@ -302,3 +302,11 @@
     opacity: 0;
   }
 }
+
+.unknown .ring {
+  stroke-dasharray: 6 4;
+}
+
+.unknown .face {
+  fill: color-mix(in oklab, var(--side) 35%, var(--surface));
+}

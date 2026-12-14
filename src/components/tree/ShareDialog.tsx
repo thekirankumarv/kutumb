@@ -31,6 +31,7 @@ export function ShareDialog({ repo, api, branchId, onBranch, onClose }: Props) {
   const [role, setRole] = useState<Role>("viewer");
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState("");
+  const [naming, setNaming] = useState<string | null>(null);
 
   const branch = view.branches.get(branchId)!;
   const owned = [...view.branches.values()].filter((b) => b.role === "owner");
@@ -90,6 +91,21 @@ export function ShareDialog({ repo, api, branchId, onBranch, onClose }: Props) {
     }
   };
 
+  const rename = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (naming === null) return;
+    setBusy(true);
+    try {
+      await api.renameBranch(branchId, naming);
+      setNaming(null);
+      notify(`Renamed to ${naming.trim()}`);
+    } catch (err) {
+      notify(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const invite = async (e: React.FormEvent) => {
     e.preventDefault();
     const value = email.trim().toLowerCase();
@@ -116,6 +132,22 @@ export function ShareDialog({ repo, api, branchId, onBranch, onClose }: Props) {
   return (
     <Dialog label={`Share ${branch.doc.name}`} onClose={onClose}>
       <h3>Share the {branch.doc.name} branch</h3>
+      {branch.role === "owner" &&
+        (naming === null ? (
+          <button className="btn sm ghost" onClick={() => setNaming(branch.doc.name)}>
+            Rename branch
+          </button>
+        ) : (
+          <form className={styles.invite} onSubmit={rename}>
+            <input className="input" value={naming} onChange={(e) => setNaming(e.target.value)} aria-label="Branch name" autoFocus />
+            <button className="btn primary" disabled={busy || !naming.trim()}>
+              Save
+            </button>
+            <button type="button" className="btn ghost" onClick={() => setNaming(null)}>
+              Cancel
+            </button>
+          </form>
+        ))}
       {owned.length > 1 && (
         <label className={styles.pick}>
           <span className="label">Branch</span>
