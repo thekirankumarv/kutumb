@@ -84,7 +84,8 @@ export function PersonForm({ form, busy, onSubmit, onClose }: Props) {
       setError("The date of passing can’t be before the date of birth.");
       return;
     }
-    onSubmit({ ...fields, name: fields.name.trim() || UNKNOWN, shortName: fields.shortName?.trim() ?? "" }, newBranch);
+    const trimmed = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, typeof v === "string" && k !== "photo" ? v.trim().replace(/\s+/g, " ") : v]));
+    onSubmit({ ...(trimmed as PersonFields), name: (trimmed.name as string) || UNKNOWN }, newBranch);
   };
 
   const onPhoto = async (file: File | undefined) => {

@@ -18,15 +18,18 @@ const CODES: Record<string, string> = {
   Nepal: "NP",
 };
 
+const tidy = (s: string) => s.trim().replace(/\s+/g, " ");
+
 export function PlacesView({ onGo }: { onGo(id: string): void }) {
   const { view, colorOf } = useTree();
   const living = [...view.people.values()].filter((p) => p.access === "full" && !isDeceased(p));
   const byCountry = new Map<string, Map<string, typeof living>>();
   for (const p of living) {
-    const country = p.country || "Somewhere";
-    const city = p.city || "City not added";
+    const country = tidy(p.country) || "Somewhere";
+    const city = tidy(p.city) || "City not added";
     const cities = byCountry.get(country) ?? new Map();
-    cities.set(city, [...(cities.get(city) ?? []), p]);
+    const key = [...cities.keys()].find((c) => c.toLowerCase() === city.toLowerCase()) ?? city;
+    cities.set(key, [...(cities.get(key) ?? []), p]);
     byCountry.set(country, cities);
   }
   const countries = [...byCountry].sort((a, b) => count(b[1]) - count(a[1]));
