@@ -69,7 +69,7 @@ export function Toolbar({ tab, demo, saving, approvals, canShare, audience, onTa
           title={audience != null ? `${audience} ${audience === 1 ? "relative" : "relatives"} can open the branches you own` : undefined}
         >
           Share
-          {audience != null && (
+          {!!audience && (
             <span className={styles.audience} aria-hidden="true">
               {audience} {audience === 1 ? "has" : "have"} access
             </span>

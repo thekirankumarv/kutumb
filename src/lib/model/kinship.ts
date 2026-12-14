@@ -128,6 +128,8 @@ export function relationsFrom(view: TreeView, from: string): Map<string, PathRes
   return seen;
 }
 
+export const isNear = (codes: string) => codes.length <= 3 || (codes.length === 4 && "HWE".includes(codes[3]));
+
 export const findPath = (view: TreeView, from: string, to: string) => relationsFrom(view, from).get(to) ?? null;
 
 export interface Description {

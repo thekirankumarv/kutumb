@@ -2,16 +2,16 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { shrinkImage } from "@/lib/image";
-import { describe, findPath, pathLinks, relationsFrom, sideOf, type Terms } from "@/lib/model/kinship";
+import { describe, findPath, isNear, pathLinks, relationsFrom, sideOf, type Terms } from "@/lib/model/kinship";
 import { BLANK_FIELDS, rootsOf, subtreeOf, trashBlockers } from "@/lib/model/mutations";
 import type { PersonFields, Relation } from "@/lib/model/types";
-import { childOrder, type TreeView, type ViewPerson } from "@/lib/model/view";
+import { childOrder, nearView, type TreeView, type ViewPerson } from "@/lib/model/view";
 import type { Repository } from "@/lib/repo/types";
 import { ActivityPanel, pendingForOwner, type ActivityTab } from "./ActivityPanel";
 import { Canvas, type CanvasHandle, type Highlight } from "./canvas/Canvas";
 import type { Insets } from "./canvas/useCamera";
 import { usePositions } from "./canvas/usePositions";
-import { firstNameOf, TreeContext, type ColorBy, type TreeContextValue } from "./context";
+import { firstNameOf, TreeContext, type ColorBy, type Scope, type TreeContextValue } from "./context";
 import { Dock } from "./Dock";
 import floating from "./Floating.module.css";
 import { PersonForm, type FormMode } from "./PersonForm";
@@ -83,7 +83,6 @@ export function Workspace(props: Props) {
 }
 
 function TreeLoader() {
-  // a tiny family growing: grandparents, then parents, then kids, on a loop
   const nodes = [
     [70, 24, "core", 0],
     [130, 24, "mat", 0],
@@ -126,6 +125,7 @@ function Loaded({ repo, accounts, onAccount, accountSlot, api, view }: Props & {
   const [search, setSearch] = useState(false);
   const [legendHighlight, setLegendHighlight] = useState<Highlight | null>(null);
   const [keyOpen, setKeyOpen] = useState(false);
+  const [scope, setScope] = usePreference<Scope>("kutumb:scope", narrow() ? "close" : "all");
   const [intro, setIntro] = useState(true);
   const [hint, setHint] = useState(true);
   const [today] = useState(() => new Date());
@@ -157,7 +157,13 @@ function Loaded({ repo, accounts, onAccount, accountSlot, api, view }: Props & {
     };
   }, [view, relations, data.account, data.me, activePersp, terms, colorBy]);
 
-  const { positions, drag, drop, arrange, arranged } = usePositions(view, `kutumb:positions:${repo.mode}:${data.account.id}`);
+  const shown = useMemo(
+    () => (scope === "close" && activePersp ? nearView(view, new Set([...relations].filter(([, r]) => isNear(r.codes)).map(([id]) => id))) : view),
+    [scope, activePersp, view, relations],
+  );
+  const canvasCtx = useMemo(() => (shown === view ? ctx : { ...ctx, view: shown }), [ctx, shown, view]);
+
+  const { positions, drag, drop, arrange, arranged } = usePositions(shown, `kutumb:positions:${repo.mode}:${data.account.id}`);
 
   const cardOpen = !!selected && view.people.has(selected);
   const insets = useCallback(
@@ -197,12 +203,13 @@ function Loaded({ repo, accounts, onAccount, accountSlot, api, view }: Props & {
 
   const focusOn = useCallback(
     (id: string) => {
+      if (!shown.people.has(id)) setScope("all");
       setTab("tree");
       setSelected(id);
       if (narrow()) setPanel(null);
       requestAnimationFrame(() => canvas.current?.focus(id, insets(true)));
     },
-    [insets],
+    [insets, shown, setScope],
   );
 
   useEffect(() => {
@@ -451,31 +458,35 @@ function Loaded({ repo, accounts, onAccount, accountSlot, api, view }: Props & {
         />
         <main className={styles.main}>
           <section className={`${styles.view} ${tab === "tree" ? styles.active : ""}`} aria-label="Tree view" aria-hidden={tab !== "tree"}>
-            <Canvas
-              ref={canvas}
-              positions={positions}
-              selectedId={selected}
-              highlight={pathHighlight ?? legendHighlight}
-              pathing={!!pathHighlight}
-              intro={intro}
-              onSelect={(id) => {
-                if (id) focusOn(id);
-                else {
-                  setSelected(null);
-                  setPanel(null);
-                }
-              }}
-              onStub={(stub) => onStub(stub.link)}
-              onDrag={drag}
-              onDrop={drop}
-              onInteract={() => setHint(false)}
-            />
+            <TreeContext.Provider value={canvasCtx}>
+              <Canvas
+                ref={canvas}
+                positions={positions}
+                selectedId={selected}
+                highlight={pathHighlight ?? legendHighlight}
+                pathing={!!pathHighlight}
+                intro={intro}
+                onSelect={(id) => {
+                  if (id) focusOn(id);
+                  else {
+                    setSelected(null);
+                    setPanel(null);
+                  }
+                }}
+                onStub={(stub) => onStub(stub.link)}
+                onDrag={drag}
+                onDrop={drop}
+                onInteract={() => setHint(false)}
+              />
+            </TreeContext.Provider>
             <ViewControls
               compact={cardOpen || !!panel}
               accounts={accounts}
               accountId={data.account.id}
               onAccount={onAccount}
               onTerms={setTerms}
+              scope={scope}
+              onScope={setScope}
               onColorBy={setColorBy}
               onBackToMe={() => setPersp(data.me)}
               keyOpen={keyOpen}

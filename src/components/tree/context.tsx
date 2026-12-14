@@ -6,6 +6,7 @@ import type { Account } from "@/lib/model/types";
 import type { TreeView } from "@/lib/model/view";
 
 export type ColorBy = "side" | "branch";
+export type Scope = "close" | "all";
 
 export interface TreeContextValue {
   view: TreeView;

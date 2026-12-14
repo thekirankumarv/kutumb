@@ -202,3 +202,11 @@ export function childOrder(view: Pick<TreeView, "people">, union: Pick<Union, "c
   };
   return [...union.children].sort((a, b) => dob(a).localeCompare(dob(b)));
 }
+
+export function nearView(view: TreeView, keep: Set<string>): TreeView {
+  const people = new Map([...view.people].filter(([id, p]) => keep.has(id) || (p.ownerId !== undefined && keep.has(p.ownerId))));
+  const unions = view.unions
+    .map((u) => ({ ...u, partners: u.partners.filter((id) => people.has(id)), children: u.children.filter((id) => people.has(id)) }))
+    .filter((u) => u.partners.length > 0 && u.partners.length + u.children.length > 1);
+  return { ...view, people, unions, stubs: view.stubs.filter((s) => people.has(s.personId)) };
+}

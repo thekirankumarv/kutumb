@@ -1,7 +1,7 @@
 "use client";
 
 import type { Terms } from "@/lib/model/kinship";
-import { useTree, type ColorBy } from "./context";
+import { useTree, type ColorBy, type Scope } from "./context";
 import styles from "./Floating.module.css";
 
 export interface AccountOption {
@@ -15,13 +15,15 @@ interface Props {
   accountId: string;
   onAccount?(id: string): void;
   onTerms(terms: Terms): void;
+  scope: Scope;
+  onScope(scope: Scope): void;
   onColorBy(colorBy: ColorBy): void;
   onBackToMe(): void;
   keyOpen: boolean;
   onKey(): void;
 }
 
-export function ViewControls({ compact, accounts, accountId, onAccount, onTerms, onColorBy, onBackToMe, keyOpen, onKey }: Props) {
+export function ViewControls({ compact, scope, onScope, accounts, accountId, onAccount, onTerms, onColorBy, onBackToMe, keyOpen, onKey }: Props) {
   const { terms, colorBy, persp, me, firstName } = useTree();
   return (
     <div className={`${styles.controls} ${compact ? styles.compact : ""} comic`}>
@@ -51,6 +53,15 @@ export function ViewControls({ compact, accounts, accountId, onAccount, onTerms,
           </button>
           <button aria-pressed={terms === "en"} onClick={() => onTerms("en")}>
             English
+          </button>
+        </div>
+        <span className="label">Show</span>
+        <div className="seg" role="group" aria-label="Who to show">
+          <button aria-pressed={scope === "close"} onClick={() => onScope("close")}>
+            Close family
+          </button>
+          <button aria-pressed={scope === "all"} onClick={() => onScope("all")}>
+            Everyone
           </button>
         </div>
         <span className="label">Colour</span>

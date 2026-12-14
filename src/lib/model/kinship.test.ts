@@ -1,8 +1,8 @@
 import { describe as suite, expect, it } from "vitest";
-import { describe, findPath, pathLinks, relationsFrom, sideOf } from "./kinship";
+import { describe, findPath, isNear, pathLinks, relationsFrom, sideOf } from "./kinship";
 import { DEMO_ACCOUNTS, sampleDocs } from "./sample";
 import type { Branch } from "./types";
-import { buildView } from "./view";
+import { buildView, nearView } from "./view";
 
 function viewFor(accountId: string) {
   const account = DEMO_ACCOUNTS.find((a) => a.id === accountId)!;
@@ -85,6 +85,17 @@ suite("kinship", () => {
   it("returns the drawn links along a path", () => {
     const links = pathLinks(view, findPath(view, "arjun", "riya")!);
     expect([...links]).toEqual(["c:u4:arjun", "p:sunita:u4", "c:u2:sunita", "c:u2:vikas", "p:vikas:u5", "c:u5:riya"]);
+  });
+
+  it("close family keeps near relatives and drops distant ones", () => {
+    const rel = relationsFrom(view, "arjun");
+    const near = nearView(view, new Set([...rel].filter(([, r]) => isNear(r.codes)).map(([id]) => id)));
+    const far = [...rel].filter(([, r]) => !isNear(r.codes)).map(([id]) => id);
+    for (const id of far) expect(near.people.has(id)).toBe(false);
+    expect(near.people.has("riya")).toBe(true);
+    for (const u of near.unions) for (const id of [...u.partners, ...u.children]) expect(near.people.has(id)).toBe(true);
+    expect(isNear("MMBD")).toBe(false);
+    expect(isNear("FBSW")).toBe(true);
   });
 
   it("reaches everyone connected in the visible tree", () => {
